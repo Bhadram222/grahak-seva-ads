@@ -10,6 +10,7 @@ import { makeMan, makeBike, poseStand, poseRide, poseWalk, poseHold } from './ch
 const W = 1080, H = 1920;
 const font = new FontFace('PB', 'url(./Poppins-Bold.ttf)'); await font.load(); document.fonts.add(font);
 const logoImg = new Image(); logoImg.src = './logo.jpg'; await logoImg.decode();
+const qrImg = new Image(); qrImg.src = './qr_playstore.png'; await qrImg.decode();
 const jvC = document.createElement('canvas'); jvC.width = 256; jvC.height = 256;
 { const c = jvC.getContext('2d'); c.fillStyle = '#006600'; c.fillRect(0, 0, 256, 256); c.drawImage(logoImg, 392, 80, 240, 200, 18, 36, 220, 184); }
 const tex = { logo: new THREE.Texture(logoImg), jv: new THREE.CanvasTexture(jvC) };
@@ -295,10 +296,16 @@ window.renderAt = function (t) {
     else { const k = back((s - 4.5) / 0.5); tick(430, 140, 70 * k); txt('डिलीवरी सफल!', 430, 265, 58, '#007000', 'center'); txt('कोड सही है • ₹426 कैश', 430, 325, 34, '#4a6a5a', 'center'); }
     ctx.restore(); }
   else { s = t - SC[4]; const pulse = 1 + 0.04 * Math.sin(Math.max(0, s - 1.4) * 6);
-    pill('आज ही डाउनलोड करें', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1240, 72, '#ff8a00', '#fff');
-    pill('सुरक्षित डिलीवरी • कोड के साथ', clamp((s - 1.5) / 0.3), back((s - 1.5) / 0.5), 1420, 50, '#ffd640', '#0a3a1a');
-    pill('Google Play: Grahak Seva', clamp((s - 2.0) / 0.3), back((s - 2.0) / 0.5), 1590, 56, '#ffffff', '#004e00');
-    txtShadow('कॉल करें: 85000 67766', ease((s - 2.6) / 0.4), 1760, 52, '#ffd640'); }
+    pill('आज ही डाउनलोड करें', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1190, 70, '#ff8a00', '#fff');
+    pill('सुरक्षित डिलीवरी • कोड के साथ', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1345, 46, '#ffd640', '#0a3a1a');
+    const qa = clamp((s - 1.8) / 0.3), qs = back((s - 1.8) / 0.5);
+    if (qa > 0.01) { ctx.save(); ctx.globalAlpha = qa; ctx.translate(840, 1640); ctx.scale(qs, qs);
+      ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 24; ctx.fillStyle = '#fff'; rr(-170, -170, 340, 340, 30); ctx.fill(); ctx.shadowColor = 'transparent';
+      ctx.drawImage(qrImg, -150, -150, 300, 300); ctx.restore(); }
+    const la = ease((s - 2.1) / 0.4);
+    if (la > 0.01) { ctx.save(); ctx.globalAlpha = la; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12;
+      txt('स्कैन करें', 340, 1535, 56, '#ffd640', 'center'); txt('ऐप डाउनलोड करें', 340, 1610, 44, '#ffffff', 'center');
+      txt('Google Play: Grahak Seva', 340, 1685, 36, '#ffffff', 'center'); txt('कॉल: 85000 67766', 340, 1770, 46, '#ffd640', 'center'); ctx.restore(); } }
   if (t < SC[4]) watermark();
   return out.toDataURL('image/jpeg', 0.92);
 };
