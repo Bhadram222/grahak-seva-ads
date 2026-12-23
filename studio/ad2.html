@@ -9,6 +9,7 @@ import { makeMan, makeBike, poseStand, poseRide, poseWalk, poseHold } from './ch
 
 const W = 1080, H = 1920;
 const font = new FontFace('PB', 'url(./Poppins-Bold.ttf)'); await font.load(); document.fonts.add(font);
+const fontOr = new FontFace('PO', 'url(./NotoSansOriya-Bold.ttf)'); await fontOr.load(); document.fonts.add(fontOr);
 const logoImg = new Image(); logoImg.src = './logo.jpg'; await logoImg.decode();
 const qrImg = new Image(); qrImg.src = './qr_playstore.png'; await qrImg.decode();
 const qrIos = new Image(); qrIos.src = './qr_appstore.png'; await qrIos.decode();
@@ -33,7 +34,7 @@ function mesh(geo, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(
 function textTex(lines, w, h, bg, fg, sizes) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
   g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
-  lines.forEach((l, i) => { g.font = `${sizes[i]}px PB`; g.fillText(l, w / 2, h * (i + 1) / (lines.length + 1)); });
+  lines.forEach((l, i) => { g.font = `${sizes[i]}px PB, PO`; g.fillText(l, w / 2, h * (i + 1) / (lines.length + 1)); });
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
@@ -156,7 +157,7 @@ const cam = new THREE.PerspectiveCamera(42, W / H, 0.05, 300);
 // ================= 2D UI helpers =================
 function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
 function caption(s, a, y = 260, size = 66, color = '#ffd640') {
-  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const w = ctx.measureText(s).width + 90; ctx.fillStyle = 'rgba(0,0,0,0.62)'; rr(W / 2 - w / 2, y - size * 0.95, w, size * 1.9, 32); ctx.fill();
   ctx.fillStyle = color; ctx.fillText(s, W / 2, y + 4); ctx.restore();
 }
@@ -167,7 +168,7 @@ function stepBadge(n, label, a) {
 function watermark() { ctx.save(); ctx.fillStyle = '#fff'; rr(W - 196, 44, 156, 156, 26); ctx.fill(); ctx.drawImage(logoImg, W - 190, 50, 144, 144); ctx.restore(); }
 function uiCard(x, y, w, h, a, sc = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc); ctx.translate(-w / 2, -h / 2);
   ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; ctx.fillStyle = '#fff'; rr(0, 0, w, h, 36); ctx.fill(); ctx.shadowColor = 'transparent'; }
-function txt(s, x, y, size, color, align = 'left') { ctx.font = `${size}px PB`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
+function txt(s, x, y, size, color, align = 'left') { ctx.font = `${size}px PB, PO`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
 function tick(cx, cy, r) { r = Math.max(0.01, r); ctx.fillStyle = '#0a9a2a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke(); }
 
@@ -325,18 +326,18 @@ window.renderAt = function (t) {
   return out.toDataURL('image/jpeg', 0.92);
 };
 function goldPill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
-  ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 130, h = size * 1.9;
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 130, h = size * 1.9;
   const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#f6dc8c'); g.addColorStop(0.5, '#c9962e'); g.addColorStop(1, '#f2d27a');
   ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
   ctx.shadowColor = 'transparent'; ctx.fillStyle = '#062a14'; ctx.fillText(s, 0, 4); ctx.restore(); }
 function outlinePill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
-  ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 100, h = size * 1.9;
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 100, h = size * 1.9;
   ctx.fillStyle = 'rgba(0,30,12,0.55)'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.strokeStyle = '#d8a93a'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#f6e7b8'; ctx.fillText(s, 0, 3); ctx.restore(); }
 function bez(a, b, c, d, u) { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; }
 function pill(s, a, sc, y, size, bg, fg) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
-  ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 110, h = size * 1.9;
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 110, h = size * 1.9;
   ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; ctx.fillStyle = bg; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = fg; ctx.fillText(s, 0, 4); ctx.restore(); }
-function txtShadow(s, a, y, size, color) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 12; ctx.fillStyle = color; ctx.fillText(s, W / 2, y); ctx.restore(); }
+function txtShadow(s, a, y, size, color) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 12; ctx.fillStyle = color; ctx.fillText(s, W / 2, y); ctx.restore(); }
 window.ready = true;
 </script></body></html>
