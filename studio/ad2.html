@@ -72,7 +72,7 @@ mesh(new THREE.BoxGeometry(0.2, 3.2, 5), M(0xe8d6a8), -2, 1.7, 0, store);
 for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(4, 3.2, 0.2), M(0xe8d6a8), 0, 1.7, s * 2.5, store);
 mesh(new THREE.BoxGeometry(4.4, 0.2, 5.6), M(0x7a4a22), 0.1, 3.35, 0, store);
 const awning = mesh(new THREE.BoxGeometry(1.4, 0.06, 5.4), M(0x0a8a1a), 2.6, 2.95, 0, store); awning.rotation.z = -0.32;
-const sign = mesh(new THREE.BoxGeometry(0.1, 0.8, 4.4), [new THREE.MeshStandardMaterial({ map: textTex(['शर्मा किराना स्टोर', 'Grahak Seva Partner'], 1024, 200, '#ffd640', '#0a3a1a', [74, 42]) }), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640)], 2.06, 3.7, 0, store);
+const sign = mesh(new THREE.BoxGeometry(0.1, 0.8, 4.4), [new THREE.MeshStandardMaterial({ map: textTex(['Sharma Kirana Store', 'Grahak Seva Partner'], 1024, 200, '#ffd640', '#0a3a1a', [74, 42]) }), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640)], 2.06, 3.7, 0, store);
 // shelves with goods
 const goodsCols = [0xe0302a, 0xffb020, 0x2a7aff, 0x30a040, 0xffffff, 0xff7a20, 0x8a3ab0];
 for (let r = 0; r < 4; r++) {
@@ -127,8 +127,18 @@ for (let i = 0; i < 80; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(
 
 // ================= STUDIO (phone + logo) =================
 const studio = new THREE.Scene();
-{ const c = document.createElement('canvas'); c.width = 4; c.height = 256; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 256);
-  gr.addColorStop(0, '#0a8a1a'); gr.addColorStop(1, '#003a00'); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; studio.background = t; }
+{ const c = document.createElement('canvas'); c.width = 540; c.height = 960; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(270, 330, 40, 270, 480, 620); gr.addColorStop(0, '#11743a'); gr.addColorStop(0.45, '#06401f'); gr.addColorStop(1, '#011208');
+  g.fillStyle = gr; g.fillRect(0, 0, 540, 960);
+  for (let i = 0; i < 26; i++) { const x = (i * 197) % 540, y = (i * 331) % 960, r = 6 + (i * 13) % 26; const bg = g.createRadialGradient(x, y, 0, x, y, r);
+    bg.addColorStop(0, 'rgba(255,215,120,0.28)'); bg.addColorStop(1, 'rgba(255,215,120,0)'); g.fillStyle = bg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const sw = g.createLinearGradient(0, 0, 540, 960); sw.addColorStop(0.35, 'rgba(255,255,255,0)'); sw.addColorStop(0.5, 'rgba(255,240,200,0.07)'); sw.addColorStop(0.65, 'rgba(255,255,255,0)');
+  g.fillStyle = sw; g.fillRect(0, 0, 540, 960);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; studio.background = t; }
+// glossy gold-rimmed floor disc for the CTA
+const stage = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.3, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x0a3a1a, roughness: 0.15, metalness: 0.4 })); studio.add(stage);
+const stageRim = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.035, 12, 96), new THREE.MeshStandardMaterial({ color: 0xd8a93a, roughness: 0.25, metalness: 0.9 })); stageRim.rotation.x = Math.PI / 2; studio.add(stageRim);
+const goldL = new THREE.PointLight(0xffd890, 18, 12); goldL.position.set(-2.5, 3, 3); studio.add(goldL);
 studio.add(new THREE.HemisphereLight(0xffffff, 0x224422, 1.5));
 const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 8); studio.add(key);
 const screenC = document.createElement('canvas'); screenC.width = 540; screenC.height = 1100;
@@ -137,7 +147,7 @@ const phone = new THREE.Group(); studio.add(phone);
 mesh(new RoundedBoxGeometry(2.3, 4.6, 0.25, 4, 0.22), M(0x1b1b1b, { roughness: 0.25, metalness: 0.3 }), 0, 0, 0, phone);
 mesh(new THREE.PlaneGeometry(2.1, 4.3), new THREE.MeshBasicMaterial({ map: screenT, toneMapped: false }), 0, 0, 0.13, phone);
 const card = new THREE.Group(); studio.add(card);
-mesh(new RoundedBoxGeometry(3.4, 3.4, 0.3, 4, 0.25), M(0xffffff, { roughness: 0.3 }), 0, 0, 0, card);
+mesh(new RoundedBoxGeometry(3.4, 3.4, 0.3, 4, 0.25), M(0xd8a93a, { roughness: 0.2, metalness: 0.85 }), 0, 0, 0, card);
 mesh(new THREE.PlaneGeometry(3.1, 3.1), new THREE.MeshBasicMaterial({ map: tex.logo, toneMapped: false }), 0, 0, 0.16, card);
 const studioMan = makeMan(tex); studio.add(studioMan);
 const cam = new THREE.PerspectiveCamera(42, W / H, 0.05, 300);
@@ -150,8 +160,8 @@ function caption(s, a, y = 260, size = 66, color = '#ffd640') {
   ctx.fillStyle = color; ctx.fillText(s, W / 2, y + 4); ctx.restore();
 }
 function stepBadge(n, label, a) {
-  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '40px PB'; const s = `स्टेप ${n}: ${label}`; const w = ctx.measureText(s).width + 64;
-  ctx.fillStyle = '#ff8a00'; rr(40, 40, w, 86, 43); ctx.fill(); ctx.fillStyle = '#fff'; ctx.textBaseline = 'middle'; ctx.fillText(s, 72, 86); ctx.restore();
+  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '40px PB'; const s = `STEP ${n} • ${label}`; const w = ctx.measureText(s).width + 64;
+  const gg = ctx.createLinearGradient(40, 40, 40 + w, 126); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a'); ctx.fillStyle = gg; rr(40, 40, w, 86, 43); ctx.fill(); ctx.fillStyle = '#062a14'; ctx.textBaseline = 'middle'; ctx.fillText(s, 72, 86); ctx.restore();
 }
 function watermark() { ctx.save(); ctx.fillStyle = '#fff'; rr(W - 196, 44, 156, 156, 26); ctx.fill(); ctx.drawImage(logoImg, W - 190, 50, 144, 144); ctx.restore(); }
 function uiCard(x, y, w, h, a, sc = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc); ctx.translate(-w / 2, -h / 2);
@@ -160,25 +170,25 @@ function txt(s, x, y, size, color, align = 'left') { ctx.font = `${size}px PB`; 
 function tick(cx, cy, r) { r = Math.max(0.01, r); ctx.fillStyle = '#0a9a2a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round';
   ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke(); }
 
-const ITEMS = [['आलू 2 kg', '₹60'], ['सरसों तेल 1 L', '₹170'], ['अरहर दाल 1 kg', '₹140'], ['दूध 1 L', '₹56']];
+const ITEMS = [['Potatoes 2 kg', '₹60'], ['Mustard Oil 1 L', '₹170'], ['Toor Dal 1 kg', '₹140'], ['Milk 1 L', '₹56']];
 function drawPhoneScreen(s) {
   const c = screenC.getContext('2d'); c.fillStyle = '#fafaf8'; c.fillRect(0, 0, 540, 1100);
   c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 150); c.drawImage(jvC, 25, 30, 90, 90);
-  c.fillStyle = '#fff'; c.font = '44px PB'; c.textBaseline = 'middle'; c.fillText('Grahak Seva', 135, 62); c.font = '26px PB'; c.fillText('शर्मा किराना स्टोर', 137, 112);
+  c.fillStyle = '#fff'; c.font = '44px PB'; c.textBaseline = 'middle'; c.fillText('Grahak Seva', 135, 62); c.font = '26px PB'; c.fillText('Sharma Kirana Store', 137, 112);
   ITEMS.forEach((it, i) => { const st = 0.5 + i * 0.45, a = clamp((s - st) / 0.25); if (a <= 0) return; const y = 190 + i * 140; c.globalAlpha = a;
     c.fillStyle = '#e8f4e8'; c.beginPath(); c.roundRect(25, y, 490, 115, 22); c.fill();
     const on = s > st + 0.3; c.fillStyle = on ? '#008c00' : '#fff'; c.strokeStyle = '#007000'; c.lineWidth = 5; c.beginPath(); c.roundRect(45, y + 33, 50, 50, 10); c.fill(); c.stroke();
     if (on) { c.strokeStyle = '#fff'; c.lineWidth = 8; c.beginPath(); c.moveTo(56, y + 58); c.lineTo(68, y + 71); c.lineTo(86, y + 45); c.stroke(); }
     c.fillStyle = '#14281e'; c.font = '34px PB'; c.fillText(it[0], 115, y + 60); c.fillStyle = '#006e00'; c.textAlign = 'right'; c.fillText(it[1], 495, y + 60); c.textAlign = 'left'; c.globalAlpha = 1; });
-  if (s > 2.5) { c.fillStyle = '#14281e'; c.font = '34px PB'; c.fillText('कुल: ₹426  •  कैश ऑन डिलीवरी', 40, 790);
+  if (s > 2.5) { c.fillStyle = '#14281e'; c.font = '34px PB'; c.fillText('Total: ₹426  •  Cash on Delivery', 40, 790);
     const p = s > 2.9 && s < 3.1 ? 0.94 : 1; c.save(); c.translate(270, 900); c.scale(p, p); c.fillStyle = '#ff8a00'; c.beginPath(); c.roundRect(-220, -55, 440, 110, 55); c.fill();
-    c.fillStyle = '#fff'; c.font = '42px PB'; c.textAlign = 'center'; c.fillText('ऑर्डर करें', 0, 4); c.textAlign = 'left'; c.restore(); }
+    c.fillStyle = '#fff'; c.font = '42px PB'; c.textAlign = 'center'; c.fillText('Place Order', 0, 4); c.textAlign = 'left'; c.restore(); }
   if (s > 3.2) { const a = ease((s - 3.2) / 0.3); c.globalAlpha = a * 0.96; c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 1100); c.globalAlpha = a;
     const r = 110 * back((s - 3.2) / 0.5); if (r > 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(270, 360, r, 0, 7); c.fill(); c.strokeStyle = '#008c00'; c.lineWidth = r * 0.18; c.lineCap = 'round';
       c.beginPath(); c.moveTo(270 - r * 0.45, 360); c.lineTo(270 - r * 0.1, 360 + r * 0.38); c.lineTo(270 + r * 0.5, 360 - r * 0.35); c.stroke(); }
-    c.fillStyle = '#fff'; c.font = '54px PB'; c.textAlign = 'center'; c.fillText('ऑर्डर कन्फर्म!', 270, 560); c.font = '32px PB'; c.fillText('ऑर्डर #1024', 270, 630);
-    c.fillStyle = '#ffd640'; c.font = '34px PB'; c.fillText('आपका डिलीवरी कोड', 270, 760); c.font = '84px PB'; c.fillText('4 8 2 7', 270, 860);
-    c.fillStyle = '#fff'; c.font = '26px PB'; c.fillText('डिलीवरी के समय यह कोड बताएँ', 270, 950); c.textAlign = 'left'; c.globalAlpha = 1; }
+    c.fillStyle = '#fff'; c.font = '54px PB'; c.textAlign = 'center'; c.fillText('Order Confirmed!', 270, 560); c.font = '32px PB'; c.fillText('Order #1024', 270, 630);
+    c.fillStyle = '#ffd640'; c.font = '34px PB'; c.fillText('Your Delivery Code', 270, 760); c.font = '84px PB'; c.fillText('4 8 2 7', 270, 860);
+    c.fillStyle = '#fff'; c.font = '26px PB'; c.fillText('Share this code at delivery', 270, 950); c.textAlign = 'left'; c.globalAlpha = 1; }
   screenT.needsUpdate = true;
 }
 
@@ -193,7 +203,7 @@ function setCam(p, t) { cam.position.set(...p); cam.lookAt(...t); }
 
 window.renderAt = function (t) {
   let scene = world; confetti.forEach(c => c.visible = false); bag.visible = false;
-  studioMan.visible = false; phone.visible = false; card.visible = false;
+  studioMan.visible = false; phone.visible = false; card.visible = false; stage.visible = stageRim.visible = false;
   poseStand(shop, t); poseStand(cust, t);
   place(shop, -6.25, PICK_Z + 0.2, Math.PI / 2); place(cust, 3.7, HOUSE_Z, -Math.PI / 2);
   let s;
@@ -262,7 +272,7 @@ window.renderAt = function (t) {
     scene = studio; s = t - SC[4]; card.visible = true; studioMan.visible = true;
     card.position.set(0, 3.2 + 0.06 * Math.sin(s * 2), -0.5); card.scale.setScalar(Math.max(0.001, back(s / 0.8)) * 0.7);
     card.rotation.set(0.06 * Math.sin(s * 1.5), lerp(-Math.PI * 1.5, 0, ease(s / 1.3)) + 0.1 * Math.sin(s * 1.2), 0);
-    place(studioMan, 0, 0, 0); studioMan.position.set(0, -1.25, 0.6); studioMan.scale.setScalar(1.6); poseStand(studioMan, s);
+    place(studioMan, 0, 0, 0); studioMan.position.set(0, -1.25, 0.6); studioMan.scale.setScalar(1.6); stage.visible = stageRim.visible = true; stage.position.set(0, -1.31, 0.4); stageRim.position.set(0, -1.25, 0.4); poseStand(studioMan, s);
     const J = studioMan.userData.J; J.arm[1].sh.rotation.set(0, 0, 2.5); J.arm[1].el.rotation.set(0, 0, 0.4 + 0.35 * Math.sin(s * 6));
     studioMan.rotation.y = 0.2 * Math.sin(s * 0.8);
     setCam([0, 0.6, 11], [0, 0.6, 0]);
@@ -270,45 +280,58 @@ window.renderAt = function (t) {
   renderer.render(scene, cam);
   ctx.clearRect(0, 0, W, H); ctx.drawImage(renderer.domElement, 0, 0);
   // ----- overlays -----
-  if (t < SC[0]) { s = t; stepBadge(1, 'ऑर्डर', ease(s / 0.4)); caption('Grahak Seva ऐप से ऑर्डर करें', ease((s - 0.2) / 0.4), 1720, 58); }
-  else if (t < SC[1]) { s = t - SC[0]; stepBadge(2, 'पिकअप', ease(s / 0.4)); caption('स्टोर से ऑर्डर पिकअप', ease((s - 0.2) / 0.4), 300);
-    if (s > 3.0) { const a = ease((s - 3.0) / 0.3); uiCard(90, 1500, 900, 200, a, back((s - 3.0) / 0.4)); tick(170, 100, 44); txt('ऑर्डर पिकअप हो गया', 240, 70, 46, '#0a3a1a'); txt('शर्मा किराना स्टोर • #1024', 240, 135, 34, '#4a6a5a'); ctx.restore(); } }
-  else if (t < SC[2]) { s = t - SC[1]; const L = SC[2] - SC[1]; stepBadge(3, 'रास्ते में', ease(s / 0.4));
+  if (t < SC[0]) { s = t; stepBadge(1, 'Order', ease(s / 0.4)); caption('Order on the Grahak Seva App', ease((s - 0.2) / 0.4), 1720, 58); }
+  else if (t < SC[1]) { s = t - SC[0]; stepBadge(2, 'Pickup', ease(s / 0.4)); caption('Order Pickup from Store', ease((s - 0.2) / 0.4), 300);
+    if (s > 3.0) { const a = ease((s - 3.0) / 0.3); uiCard(90, 1500, 900, 200, a, back((s - 3.0) / 0.4)); tick(170, 100, 44); txt('Order picked up', 240, 70, 46, '#0a3a1a'); txt('Sharma Kirana Store • #1024', 240, 135, 34, '#4a6a5a'); ctx.restore(); } }
+  else if (t < SC[2]) { s = t - SC[1]; const L = SC[2] - SC[1]; stepBadge(3, 'On the Way', ease(s / 0.4));
     const a = ease((s - 0.3) / 0.4); uiCard(70, 1470, 940, 300, a);
-    txt('आपका ऑर्डर रास्ते में है', 60, 70, 46, '#0a3a1a'); const mins = Math.max(1, Math.round(lerp(8, 2, s / L))); txt(`${mins} मिनट में पहुँचेगा`, 880, 70, 36, '#ff8a00', 'right');
+    txt('Your order is on the way', 60, 55, 42, '#0a3a1a'); const mins = Math.max(1, Math.round(lerp(8, 2, s / L))); txt(`Arriving in ${mins} min`, 60, 108, 32, '#c07a00');
     ctx.strokeStyle = '#cfe3cf'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(80, 190); ctx.bezierCurveTo(300, 120, 600, 260, 860, 170); ctx.stroke();
     const p = clamp(s / L); ctx.strokeStyle = '#0a9a2a'; ctx.setLineDash([]); ctx.beginPath();
     for (let i = 0; i <= 40; i++) { const u = i / 40 * p; const x = bez(80, 300, 600, 860, u), y = bez(190, 120, 260, 170, u); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
     ctx.fillStyle = '#7a4a22'; ctx.beginPath(); ctx.arc(80, 190, 16, 0, 7); ctx.fill(); ctx.fillStyle = '#e0285a'; ctx.beginPath(); ctx.arc(860, 170, 18, 0, 7); ctx.fill();
     const bx = bez(80, 300, 600, 860, p), by = bez(190, 120, 260, 170, p); ctx.fillStyle = '#ffc61a'; ctx.strokeStyle = '#0a3a1a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(bx, by, 26, 0, 7); ctx.fill(); ctx.stroke();
-    txt('स्टोर', 80, 245, 28, '#4a6a5a', 'center'); txt('घर', 860, 225, 28, '#4a6a5a', 'center'); ctx.restore(); }
-  else if (t < SC[3]) { s = t - SC[2]; stepBadge(4, 'पहुँच गया', ease(s / 0.4));
+    txt('Store', 80, 245, 28, '#4a6a5a', 'center'); txt('Home', 860, 225, 28, '#4a6a5a', 'center'); ctx.restore(); }
+  else if (t < SC[3]) { s = t - SC[2]; stepBadge(4, 'Arrived', ease(s / 0.4));
     if (s > 1.8) { const a = ease((s - 1.8) / 0.3); uiCard(90, 1500, 900, 200, a, back((s - 1.8) / 0.4)); ctx.fillStyle = '#ffc61a'; ctx.beginPath(); ctx.arc(170, 100, 46, 0, 7); ctx.fill();
-      ctx.drawImage(jvC, 140, 70, 60, 60); txt('डिलीवरी पार्टनर पहुँच गया!', 240, 70, 44, '#0a3a1a'); txt('कृपया अपना डिलीवरी कोड तैयार रखें', 240, 135, 32, '#4a6a5a'); ctx.restore(); } }
-  else if (t < SC[4]) { s = t - SC[3]; stepBadge(5, 'कोड से डिलीवरी', ease(s / 0.4));
+      ctx.drawImage(jvC, 140, 70, 60, 60); txt('Delivery partner has arrived!', 240, 70, 44, '#0a3a1a'); txt('Please keep your delivery code ready', 240, 135, 32, '#4a6a5a'); ctx.restore(); } }
+  else if (t < SC[4]) { s = t - SC[3]; stepBadge(5, 'Delivery Code', ease(s / 0.4));
     // customer code card (top) and partner entry card (bottom)
     const a1 = ease((s - 0.3) / 0.4); uiCard(160, 230, 760, 260, a1, back((s - 0.3) / 0.5));
-    txt('ग्राहक का डिलीवरी कोड', 380, 60, 38, '#4a6a5a', 'center'); txt('4  8  2  7', 380, 160, 100, '#007000', 'center'); ctx.restore();
+    txt('Customer’s Delivery Code', 380, 60, 38, '#4a6a5a', 'center'); txt('4  8  2  7', 380, 160, 100, '#007000', 'center'); ctx.restore();
     const a2 = ease((s - 1.6) / 0.4); uiCard(110, 1420, 860, 360, a2, back((s - 1.6) / 0.5));
-    if (s < 4.5) { txt('पार्टनर ऐप: कोड डालें', 430, 60, 40, '#0a3a1a', 'center');
+    if (s < 4.5) { txt('Partner App: Enter Code', 430, 60, 40, '#0a3a1a', 'center');
       const digits = '4827'; for (let i = 0; i < 4; i++) { const x = 160 + i * 150; ctx.strokeStyle = '#0a9a2a'; ctx.lineWidth = 6; rr(x, 120, 120, 140, 20); ctx.stroke();
         if (s > 2.4 + i * 0.45) txt(digits[i], x + 60, 192, 80, '#0a3a1a', 'center'); } }
-    else { const k = back((s - 4.5) / 0.5); tick(430, 140, 70 * k); txt('डिलीवरी सफल!', 430, 265, 58, '#007000', 'center'); txt('कोड सही है • ₹426 कैश', 430, 325, 34, '#4a6a5a', 'center'); }
+    else { const k = back((s - 4.5) / 0.5); tick(430, 140, 70 * k); txt('Delivered Successfully!', 430, 265, 58, '#007000', 'center'); txt('Code verified • ₹426 cash', 430, 325, 34, '#4a6a5a', 'center'); }
     ctx.restore(); }
-  else { s = t - SC[4]; const pulse = 1 + 0.04 * Math.sin(Math.max(0, s - 1.4) * 6);
-    pill('आज ही डाउनलोड करें', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1190, 70, '#ff8a00', '#fff');
-    pill('सुरक्षित डिलीवरी • कोड के साथ', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1345, 46, '#ffd640', '#0a3a1a');
+  else { s = t - SC[4]; const pulse = 1 + 0.03 * Math.sin(Math.max(0, s - 1.4) * 6);
+    goldPill('DOWNLOAD TODAY', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1190, 64);
+    outlinePill('Safe Delivery  •  Verified by Code', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1335, 40);
     const qa = clamp((s - 1.8) / 0.3), qs = back((s - 1.8) / 0.5);
-    if (qa > 0.01) { ctx.save(); ctx.globalAlpha = qa; ctx.translate(840, 1640); ctx.scale(qs, qs);
-      ctx.shadowColor = 'rgba(0,0,0,0.4)'; ctx.shadowBlur = 24; ctx.fillStyle = '#fff'; rr(-170, -170, 340, 340, 30); ctx.fill(); ctx.shadowColor = 'transparent';
-      ctx.drawImage(qrImg, -150, -150, 300, 300); ctx.restore(); }
+    if (qa > 0.01) { ctx.save(); ctx.globalAlpha = qa; ctx.translate(835, 1630); ctx.scale(qs, qs);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 30; const gg = ctx.createLinearGradient(-175, -175, 175, 175); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a');
+      ctx.fillStyle = gg; rr(-176, -176, 352, 352, 34); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; rr(-162, -162, 324, 324, 26); ctx.fill();
+      ctx.drawImage(qrImg, -148, -148, 296, 296); ctx.restore(); }
     const la = ease((s - 2.1) / 0.4);
     if (la > 0.01) { ctx.save(); ctx.globalAlpha = la; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12;
-      txt('स्कैन करें', 340, 1535, 56, '#ffd640', 'center'); txt('ऐप डाउनलोड करें', 340, 1610, 44, '#ffffff', 'center');
-      txt('Google Play: Grahak Seva', 340, 1685, 36, '#ffffff', 'center'); txt('कॉल: 85000 67766', 340, 1770, 46, '#ffd640', 'center'); ctx.restore(); } }
+      txt('SCAN', 330, 1520, 64, '#f2d27a', 'center'); txt('to download the app', 330, 1590, 38, '#ffffff', 'center');
+      ctx.fillStyle = '#c9962e'; ctx.fillRect(190, 1630, 280, 3);
+      txt('Google Play: Grahak Seva', 330, 1680, 34, '#ffffff', 'center'); txt('Call: 85000 67766', 330, 1760, 44, '#f2d27a', 'center'); ctx.restore(); }
+    // thin gold frame
+    ctx.save(); ctx.globalAlpha = ease(s / 0.6); ctx.strokeStyle = 'rgba(216,169,58,0.85)'; ctx.lineWidth = 4; rr(26, 26, W - 52, H - 52, 40); ctx.stroke(); ctx.restore(); }
   if (t < SC[4]) watermark();
   return out.toDataURL('image/jpeg', 0.92);
 };
+function goldPill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 130, h = size * 1.9;
+  const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#f6dc8c'); g.addColorStop(0.5, '#c9962e'); g.addColorStop(1, '#f2d27a');
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#062a14'; ctx.fillText(s, 0, 4); ctx.restore(); }
+function outlinePill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 100, h = size * 1.9;
+  ctx.fillStyle = 'rgba(0,30,12,0.55)'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.strokeStyle = '#d8a93a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f6e7b8'; ctx.fillText(s, 0, 3); ctx.restore(); }
 function bez(a, b, c, d, u) { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; }
 function pill(s, a, sc, y, size, bg, fg) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
   ctx.font = `${size}px PB`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 110, h = size * 1.9;
