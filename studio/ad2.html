@@ -11,6 +11,7 @@ const W = 1080, H = 1920;
 const font = new FontFace('PB', 'url(./Poppins-Bold.ttf)'); await font.load(); document.fonts.add(font);
 const logoImg = new Image(); logoImg.src = './logo.jpg'; await logoImg.decode();
 const qrImg = new Image(); qrImg.src = './qr_playstore.png'; await qrImg.decode();
+const qrIos = new Image(); qrIos.src = './qr_appstore.png'; await qrIos.decode();
 const jvC = document.createElement('canvas'); jvC.width = 256; jvC.height = 256;
 { const c = jvC.getContext('2d'); c.fillStyle = '#006600'; c.fillRect(0, 0, 256, 256); c.drawImage(logoImg, 392, 80, 240, 200, 18, 36, 220, 184); }
 const tex = { logo: new THREE.Texture(logoImg), jv: new THREE.CanvasTexture(jvC) };
@@ -272,7 +273,7 @@ window.renderAt = function (t) {
     scene = studio; s = t - SC[4]; card.visible = true; studioMan.visible = true;
     card.position.set(0, 3.2 + 0.06 * Math.sin(s * 2), -0.5); card.scale.setScalar(Math.max(0.001, back(s / 0.8)) * 0.7);
     card.rotation.set(0.06 * Math.sin(s * 1.5), lerp(-Math.PI * 1.5, 0, ease(s / 1.3)) + 0.1 * Math.sin(s * 1.2), 0);
-    place(studioMan, 0, 0, 0); studioMan.position.set(0, -1.25, 0.6); studioMan.scale.setScalar(1.6); stage.visible = stageRim.visible = true; stage.position.set(0, -1.31, 0.4); stageRim.position.set(0, -1.25, 0.4); poseStand(studioMan, s);
+    place(studioMan, 0, 0, 0); studioMan.position.set(0, -0.95, 0.6); studioMan.scale.setScalar(1.6); poseStand(studioMan, s);
     const J = studioMan.userData.J; J.arm[1].sh.rotation.set(0, 0, 2.5); J.arm[1].el.rotation.set(0, 0, 0.4 + 0.35 * Math.sin(s * 6));
     studioMan.rotation.y = 0.2 * Math.sin(s * 0.8);
     setCam([0, 0.6, 11], [0, 0.6, 0]);
@@ -306,18 +307,18 @@ window.renderAt = function (t) {
     else { const k = back((s - 4.5) / 0.5); tick(430, 140, 70 * k); txt('Delivered Successfully!', 430, 265, 58, '#007000', 'center'); txt('Code verified • ₹426 cash', 430, 325, 34, '#4a6a5a', 'center'); }
     ctx.restore(); }
   else { s = t - SC[4]; const pulse = 1 + 0.03 * Math.sin(Math.max(0, s - 1.4) * 6);
-    goldPill('DOWNLOAD TODAY', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1190, 64);
-    outlinePill('Safe Delivery  •  Verified by Code', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1335, 40);
-    const qa = clamp((s - 1.8) / 0.3), qs = back((s - 1.8) / 0.5);
-    if (qa > 0.01) { ctx.save(); ctx.globalAlpha = qa; ctx.translate(835, 1630); ctx.scale(qs, qs);
-      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 30; const gg = ctx.createLinearGradient(-175, -175, 175, 175); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a');
-      ctx.fillStyle = gg; rr(-176, -176, 352, 352, 34); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; rr(-162, -162, 324, 324, 26); ctx.fill();
-      ctx.drawImage(qrImg, -148, -148, 296, 296); ctx.restore(); }
-    const la = ease((s - 2.1) / 0.4);
-    if (la > 0.01) { ctx.save(); ctx.globalAlpha = la; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12;
-      txt('SCAN', 330, 1520, 64, '#f2d27a', 'center'); txt('to download the app', 330, 1590, 38, '#ffffff', 'center');
-      ctx.fillStyle = '#c9962e'; ctx.fillRect(190, 1630, 280, 3);
-      txt('Google Play: Grahak Seva', 330, 1680, 34, '#ffffff', 'center'); txt('Call: 85000 67766', 330, 1760, 44, '#f2d27a', 'center'); ctx.restore(); }
+    goldPill('DOWNLOAD TODAY', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1150, 62);
+    outlinePill('Safe Delivery  •  Verified by Code', clamp((s - 1.3) / 0.3), back((s - 1.3) / 0.5), 1280, 38);
+    const ha = ease((s - 1.6) / 0.4);
+    if (ha > 0.01) { ctx.save(); ctx.globalAlpha = ha; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('SCAN TO DOWNLOAD', W / 2, 1385, 50, '#f2d27a', 'center'); ctx.restore(); }
+    [[300, qrImg, 'ANDROID', 'Google Play', 1.8], [780, qrIos, 'iPHONE', 'App Store', 2.05]].forEach(([cx, im, top, bot, st]) => {
+      const qa = clamp((s - st) / 0.3), qs = back((s - st) / 0.5); if (qa <= 0.01) return;
+      ctx.save(); ctx.globalAlpha = qa; ctx.translate(cx, 1600); ctx.scale(qs, qs);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 28; const gg = ctx.createLinearGradient(-150, -150, 150, 150); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a');
+      ctx.fillStyle = gg; rr(-150, -150, 300, 300, 30); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; rr(-138, -138, 276, 276, 22); ctx.fill();
+      ctx.drawImage(im, -126, -126, 252, 252);
+      txt(bot, 0, 192, 36, '#ffffff', 'center'); ctx.restore(); });
+    const ca = ease((s - 2.5) / 0.4); if (ca > 0.01) { ctx.save(); ctx.globalAlpha = ca; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('Call: 85000 67766', W / 2, 1855, 44, '#f2d27a', 'center'); ctx.restore(); }
     // thin gold frame
     ctx.save(); ctx.globalAlpha = ease(s / 0.6); ctx.strokeStyle = 'rgba(216,169,58,0.85)'; ctx.lineWidth = 4; rr(26, 26, W - 52, H - 52, 40); ctx.stroke(); ctx.restore(); }
   if (t < SC[4]) watermark();
