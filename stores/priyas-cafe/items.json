@@ -1,0 +1,746 @@
+[
+ {
+  "name": "Poha",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 60,
+  "img": "poha.jpg"
+ },
+ {
+  "name": "Upma",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 60,
+  "img": "upma.jpg"
+ },
+ {
+  "name": "Aalu Tikki Chat",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 60,
+  "img": "aalu-tikki-chat.jpg"
+ },
+ {
+  "name": "Dhokla",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 72,
+  "img": "dhokla.jpg"
+ },
+ {
+  "name": "Aalu Paratha",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 120,
+  "img": "aalu-paratha.jpg"
+ },
+ {
+  "name": "Paneer Paratha",
+  "cat": "Nashta",
+  "cat_id": 68,
+  "opts": [],
+  "price": 144,
+  "img": "paneer-paratha.jpg"
+ },
+ {
+  "name": "Onion Pakoda",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 48,
+  "img": "onion-pakoda.jpg"
+ },
+ {
+  "name": "Aalu Pakoda",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 48,
+  "img": "aalu-pakoda.jpg"
+ },
+ {
+  "name": "Moong Bada",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 48,
+  "img": "moong-bada.jpg"
+ },
+ {
+  "name": "Udad Bada",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 48,
+  "img": "udad-bada.jpg"
+ },
+ {
+  "name": "Dahi Vada",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 60,
+  "img": "dahi-vada.jpg"
+ },
+ {
+  "name": "Paneer Pakoda",
+  "cat": "Bada",
+  "cat_id": 89,
+  "opts": [],
+  "price": 114,
+  "img": "paneer-pakoda.jpg"
+ },
+ {
+  "name": "French Fries",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 96,
+  "img": "french-fries.jpg"
+ },
+ {
+  "name": "Chilli Garlic Potato Bite",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 96,
+  "img": "chilli-garlic-potato-bite.jpg"
+ },
+ {
+  "name": "Crispy Corn",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 96,
+  "img": "crispy-corn.jpg"
+ },
+ {
+  "name": "Masala Fries",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 108,
+  "img": "masala-fries.jpg"
+ },
+ {
+  "name": "Smiley",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 108,
+  "img": "smiley.jpg"
+ },
+ {
+  "name": "Veggie Fingers",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 108,
+  "img": "veggie-fingers.jpg"
+ },
+ {
+  "name": "Cheese Potato Shots",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 114,
+  "img": "cheese-potato-shots.jpg"
+ },
+ {
+  "name": "Veggie Nuggets",
+  "cat": "Fries",
+  "cat_id": 137,
+  "opts": [],
+  "price": 114,
+  "img": "veggie-nuggets.jpg"
+ },
+ {
+  "name": "Masala Pasta",
+  "cat": "Pasta",
+  "cat_id": 49,
+  "opts": [],
+  "price": 96,
+  "img": "masala-pasta.jpg"
+ },
+ {
+  "name": "Cheese Pasta",
+  "cat": "Pasta",
+  "cat_id": 49,
+  "opts": [],
+  "price": 108,
+  "img": "cheese-pasta.jpg"
+ },
+ {
+  "name": "White Sauce Pasta",
+  "cat": "Pasta",
+  "cat_id": 49,
+  "opts": [],
+  "price": 119,
+  "img": "white-sauce-pasta.jpg"
+ },
+ {
+  "name": "Boil Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 48,
+  "img": "boil-maggie.jpg"
+ },
+ {
+  "name": "Masala Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 72,
+  "img": "masala-maggie.jpg"
+ },
+ {
+  "name": "Dry Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 72,
+  "img": "dry-maggie.jpg"
+ },
+ {
+  "name": "Masala Cheese Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 96,
+  "img": "masala-cheese-maggie.jpg"
+ },
+ {
+  "name": "Dry Cheese Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 96,
+  "img": "dry-cheese-maggie.jpg"
+ },
+ {
+  "name": "Corn Maggie",
+  "cat": "Maggie",
+  "cat_id": 138,
+  "opts": [],
+  "price": 102,
+  "img": "corn-maggie.jpg"
+ },
+ {
+  "name": "Mix Veg Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 96,
+  "img": "mix-veg-sandwich.jpg"
+ },
+ {
+  "name": "Sweet Corn Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 120,
+  "img": "sweet-corn-sandwich.jpg"
+ },
+ {
+  "name": "Aalu Masala Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 96,
+  "img": "aalu-masala-sandwich.jpg"
+ },
+ {
+  "name": "Paneer Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 120,
+  "img": "paneer-sandwich.jpg"
+ },
+ {
+  "name": "Aalu Tikki Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 108,
+  "img": "aalu-tikki-sandwich.jpg"
+ },
+ {
+  "name": "Garlic Butter Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 114,
+  "img": "garlic-butter-sandwich.jpg"
+ },
+ {
+  "name": "Chocolate Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 120,
+  "img": "chocolate-sandwich.jpg"
+ },
+ {
+  "name": "Pizza Sandwich",
+  "cat": "Sandwich",
+  "cat_id": 51,
+  "opts": [],
+  "price": 131,
+  "img": "pizza-sandwich.jpg"
+ },
+ {
+  "name": "Margherita Pizza",
+  "cat": "Pizza",
+  "cat_id": 15,
+  "opts": [
+   {
+    "label": "4 Slice",
+    "price": 240
+   },
+   {
+    "label": "8 Slice",
+    "price": 300
+   }
+  ],
+  "price": 240,
+  "img": "margherita-pizza.jpg"
+ },
+ {
+  "name": "Mushroom Pizza",
+  "cat": "Pizza",
+  "cat_id": 15,
+  "opts": [
+   {
+    "label": "4 Slice",
+    "price": 300
+   },
+   {
+    "label": "8 Slice",
+    "price": 360
+   }
+  ],
+  "price": 300,
+  "img": "mushroom-pizza.jpg"
+ },
+ {
+  "name": "Chowmein",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 119,
+  "img": "chowmein.jpg"
+ },
+ {
+  "name": "Soya Chilli",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 180,
+  "img": "soya-chilli.jpg"
+ },
+ {
+  "name": "Paneer Chilli",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 240,
+  "img": "paneer-chilli.jpg"
+ },
+ {
+  "name": "Manchurian",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 144,
+  "img": "manchurian.jpg"
+ },
+ {
+  "name": "Veg Fried Rice",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 144,
+  "img": "veg-fried-rice.jpg"
+ },
+ {
+  "name": "Paneer Fried Rice",
+  "cat": "Chilli",
+  "cat_id": 21,
+  "opts": [],
+  "price": 180,
+  "img": "paneer-fried-rice.jpg"
+ },
+ {
+  "name": "Black Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 12,
+  "img": "black-tea.jpg"
+ },
+ {
+  "name": "Ginger Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 24,
+  "img": "ginger-tea.jpg"
+ },
+ {
+  "name": "Badam Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 24,
+  "img": "badam-tea.jpg"
+ },
+ {
+  "name": "Lemon Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 30,
+  "img": "lemon-tea.jpg"
+ },
+ {
+  "name": "Green Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 30,
+  "img": "green-tea.jpg"
+ },
+ {
+  "name": "Bellam Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 30,
+  "img": "bellam-tea.jpg"
+ },
+ {
+  "name": "Elaichi Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 30,
+  "img": "elaichi-tea.jpg"
+ },
+ {
+  "name": "SPL Tea",
+  "cat": "Tea",
+  "cat_id": 47,
+  "opts": [],
+  "price": 36,
+  "img": "spl-tea.jpg"
+ },
+ {
+  "name": "Black Coffee",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 24,
+  "img": "black-coffee.jpg"
+ },
+ {
+  "name": "Milk Coffee",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 24,
+  "img": "milk-coffee.jpg"
+ },
+ {
+  "name": "Oreo Coffee",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 60,
+  "img": "oreo-coffee.jpg"
+ },
+ {
+  "name": "Kitkat Coffee",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 60,
+  "img": "kitkat-coffee.jpg"
+ },
+ {
+  "name": "Chocolate Coffee",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 60,
+  "img": "chocolate-coffee.jpg"
+ },
+ {
+  "name": "Cappuccino",
+  "cat": "Hot Coffee",
+  "cat_id": 81,
+  "opts": [],
+  "price": 60,
+  "img": "cappuccino.jpg"
+ },
+ {
+  "name": "Classic Lemon Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 84,
+  "img": "classic-lemon-mojito.jpg"
+ },
+ {
+  "name": "Rose Lemonade Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 84,
+  "img": "rose-lemonade-mojito.jpg"
+ },
+ {
+  "name": "Mint Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 96,
+  "img": "mint-mojito.jpg"
+ },
+ {
+  "name": "Blue Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 96,
+  "img": "blue-mojito.jpg"
+ },
+ {
+  "name": "Blue Berry Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 108,
+  "img": "blue-berry-mojito.jpg"
+ },
+ {
+  "name": "Black Current Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 108,
+  "img": "black-current-mojito.jpg"
+ },
+ {
+  "name": "Water Melon Mojito",
+  "cat": "Mojito",
+  "cat_id": 73,
+  "opts": [],
+  "price": 114,
+  "img": "water-melon-mojito.jpg"
+ },
+ {
+  "name": "Butter Milk",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 48,
+  "img": "butter-milk.jpg"
+ },
+ {
+  "name": "Sweet Lassi",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 72,
+  "img": "sweet-lassi.jpg"
+ },
+ {
+  "name": "Banana Lassi",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 72,
+  "img": "banana-lassi.jpg"
+ },
+ {
+  "name": "Vanila Lassi",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 72,
+  "img": "vanila-lassi.jpg"
+ },
+ {
+  "name": "Royal Dates Lassi",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 84,
+  "img": "royal-dates-lassi.jpg"
+ },
+ {
+  "name": "Mango Lassi",
+  "cat": "Lassi",
+  "cat_id": 54,
+  "opts": [],
+  "price": 84,
+  "img": "mango-lassi.jpg"
+ },
+ {
+  "name": "Cold Coffee",
+  "cat": "Cold Coffee",
+  "cat_id": 135,
+  "opts": [],
+  "price": 84,
+  "img": "cold-coffee.jpg"
+ },
+ {
+  "name": "Oreo Cold Coffee",
+  "cat": "Cold Coffee",
+  "cat_id": 135,
+  "opts": [],
+  "price": 96,
+  "img": "oreo-cold-coffee.jpg"
+ },
+ {
+  "name": "Kitkat Cold Coffee",
+  "cat": "Cold Coffee",
+  "cat_id": 135,
+  "opts": [],
+  "price": 96,
+  "img": "kitkat-cold-coffee.jpg"
+ },
+ {
+  "name": "Chocolate Cold Coffee",
+  "cat": "Cold Coffee",
+  "cat_id": 135,
+  "opts": [],
+  "price": 102,
+  "img": "chocolate-cold-coffee.jpg"
+ },
+ {
+  "name": "Badam Milk",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [],
+  "price": 72,
+  "img": "badam-milk.jpg"
+ },
+ {
+  "name": "Rose Milk",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [],
+  "price": 72,
+  "img": "rose-milk.jpg"
+ },
+ {
+  "name": "Badam Milk Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 108
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 119
+   }
+  ],
+  "price": 108,
+  "img": "badam-milk-shake.jpg"
+ },
+ {
+  "name": "Oreo Milk Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 108
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 119
+   }
+  ],
+  "price": 108,
+  "img": "oreo-milk-shake.jpg"
+ },
+ {
+  "name": "Kitkat Milk Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 108
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 119
+   }
+  ],
+  "price": 108,
+  "img": "kitkat-milk-shake.jpg"
+ },
+ {
+  "name": "Pista Milk Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 120
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 144
+   }
+  ],
+  "price": 120,
+  "img": "pista-milk-shake.jpg"
+ },
+ {
+  "name": "Royal Date Milk Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 120
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 144
+   }
+  ],
+  "price": 120,
+  "img": "royal-date-milk-shake.jpg"
+ },
+ {
+  "name": "Banana Date Shake",
+  "cat": "Milk Shake",
+  "cat_id": 53,
+  "opts": [
+   {
+    "label": "Regular",
+    "price": 132
+   },
+   {
+    "label": "With Ice Cream",
+    "price": 150
+   }
+  ],
+  "price": 132,
+  "img": "banana-date-shake.jpg"
+ }
+]
