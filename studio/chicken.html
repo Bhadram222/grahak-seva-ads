@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { makeMan, makeBike, poseStand, poseRide, poseWalk, poseHold } from './character.js';
+
+const W = 1080, H = 1920;
+const font = new FontFace('PB', 'url(./Poppins-Bold.ttf)'); await font.load(); document.fonts.add(font);
+const fontOr = new FontFace('PO', 'url(./NotoSansOriya-Bold.ttf)'); await fontOr.load(); document.fonts.add(fontOr);
+const logoImg = new Image(); logoImg.src = './logo.jpg'; await logoImg.decode();
+const qrImg = new Image(); qrImg.src = './qr_playstore.png'; await qrImg.decode();
+const qrIos = new Image(); qrIos.src = './qr_appstore.png'; await qrIos.decode();
+const jvC = document.createElement('canvas'); jvC.width = 256; jvC.height = 256;
+{ const c = jvC.getContext('2d'); c.fillStyle = '#006600'; c.fillRect(0, 0, 256, 256); c.drawImage(logoImg, 392, 80, 240, 200, 18, 36, 220, 184); }
+const tex = { logo: new THREE.Texture(logoImg), jv: new THREE.CanvasTexture(jvC) };
+tex.logo.needsUpdate = true; tex.logo.colorSpace = tex.jv.colorSpace = THREE.SRGBColorSpace;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out);
+const ctx = out.getContext('2d');
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const inout = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o });
+function mesh(geo, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+function textTex(lines, w, h, bg, fg, sizes) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l, i) => { g.font = `${sizes[i]}px PB, PO`; g.fillText(l, w / 2, h * (i + 1) / (lines.length + 1)); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+// ================= WORLD (bright Sunday midday) =================
+const world = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 64; c.height = 1024; const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 1024); gr.addColorStop(0, '#2f78d0'); gr.addColorStop(0.45, '#7fb6ea'); gr.addColorStop(0.75, '#cfe6f8'); gr.addColorStop(1, '#eaf4fb');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 1024); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; world.background = t; }
+world.fog = new THREE.Fog(0xd6e9f7, 34, 130);
+world.add(new THREE.HemisphereLight(0xeaf4ff, 0x5a7a3a, 1.15));
+const sun = new THREE.DirectionalLight(0xfff6e6, 3.0); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, near: 1, far: 90 });
+world.add(sun); world.add(sun.target);
+function sunAt(x, z) { sun.position.set(x - 9, 30, z - 6); sun.target.position.set(x, 0, z); sun.shadow.camera.updateProjectionMatrix(); }
+// fluffy clouds
+for (let i = 0; i < 9; i++) { const cg = new THREE.Group(); cg.position.set(-60 + i * 17, 28 + (i % 3) * 4, -60 - (i * 23) % 70); world.add(cg);
+  for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(new THREE.SphereGeometry(3 + k % 2 * 1.4, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false })); m.position.set(k * 3.2 - 5, (k % 2) * 1.2, 0); m.scale.y = 0.6; cg.add(m); } }
+const ground = mesh(new THREE.PlaneGeometry(320, 320), M(0x78ad4c), 0, 0, -60, world); ground.rotation.x = -Math.PI / 2;
+const road = mesh(new THREE.PlaneGeometry(4.6, 170), M(0x7d7a74, { roughness: 0.9 }), 0, 0.01, -60, world); road.rotation.x = -Math.PI / 2;
+for (let i = 0; i < 40; i++) { const d = mesh(new THREE.PlaneGeometry(0.14, 1.4), M(0xf4f0e0), 0, 0.02, 10 - i * 4, world); d.rotation.x = -Math.PI / 2; d.castShadow = false; }
+for (let i = 0; i < 8; i++) { const h = mesh(new THREE.SphereGeometry(20 + (i % 3) * 6, 18, 10), M(i % 2 ? 0x4f8a44 : 0x5f9a4a, { flatShading: true }), (i % 2 ? 1 : -1) * (48 + (i * 7) % 18), -7, -5 - i * 17, world); h.scale.y = 0.5; h.castShadow = false; }
+function roadSign(x, z, rot, l1, l2) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
+  for (const sx of [-0.95, 0.95]) mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), M(0x8a8a8a, { metalness: 0.6, roughness: 0.4 }), sx, 1.3, -0.05, g);
+  const face = new THREE.MeshStandardMaterial({ map: textTex([l1, l2], 640, 300, '#0b6a2c', '#ffffff', [120, 38]), roughness: 0.5 });
+  mesh(new THREE.BoxGeometry(2.3, 1.08, 0.07), [M(0xdddddd), M(0xdddddd), M(0xdddddd), M(0xdddddd), face, M(0xcccccc)], 0, 2.25, 0, g);
+  mesh(new THREE.BoxGeometry(2.4, 1.18, 0.05), M(0xffffff), 0, 2.25, -0.04, g); return g;
+}
+function house2(x, z, rot, wall, roofC) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
+  mesh(new THREE.BoxGeometry(3.2, 2.4, 3), M(wall), 0, 1.2, 0, g);
+  const r = mesh(new THREE.BoxGeometry(3.6, 0.16, 3.4), M(roofC), 0, 2.48, 0, g);
+  mesh(new THREE.BoxGeometry(0.9, 1.6, 0.1), M(0x5a3315), 0, 0.8, 1.52, g);
+  mesh(new THREE.BoxGeometry(0.6, 0.5, 0.08), M(0x7ab0d8), 1.0, 1.5, 1.52, g);
+  return g;
+}
+function tree(x, z, s = 1, palm = false) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); world.add(g);
+  if (palm) { mesh(new THREE.CylinderGeometry(0.12, 0.18, 4.2, 8), M(0x7a5a33), 0, 2.1, 0, g);
+    for (let k = 0; k < 7; k++) { const l = mesh(new THREE.ConeGeometry(0.35, 2.2, 4), M(0x3a8a3a, { flatShading: true }), 0, 4.2, 0, g); l.rotation.set(1.9, k * 0.9, 0); l.translateY(1.0); }
+    return g; }
+  mesh(new THREE.CylinderGeometry(0.18, 0.26, 2, 8), M(0x6b4423), 0, 1, 0, g);
+  mesh(new THREE.IcosahedronGeometry(1.3, 1), M(0x2f8a3a, { flatShading: true }), 0, 2.7, 0, g);
+  mesh(new THREE.IcosahedronGeometry(0.9, 1), M(0x3c9c46, { flatShading: true }), 0.5, 3.4, 0.2, g);
+  return g;
+}
+const WALLS = [0xf2d7a8, 0xd9e8f0, 0xf0c9b0, 0xe8e2c8, 0xc9e0c0];
+for (let i = 0; i < 12; i++) {
+  const z = -22 - i * 6.5;
+  if (i % 2 === 0) { house2(-6.4, z, Math.PI / 2, WALLS[i % 5], 0x9a5a2a); tree(6.4, z + 2, 1.1, i % 4 === 0); }
+  else { house2(6.8, z, -Math.PI / 2, WALLS[(i + 2) % 5], 0x7a7a7a); tree(-6.0, z + 3, 0.95, i % 3 === 0); }
+  tree(i % 2 ? -11 : 11.5, z - 3, 1.3);
+}
+tree(-10, 2, 1.4); tree(8.5, -4, 1.2, true); tree(9.5, 3, 1.3);
+// ---------- CHICKEN & MEAT PARTNER SHOP at (-5.6, z=-9), open front facing +x ----------
+const store = new THREE.Group(); store.position.set(-5.6, 0, -9); world.add(store);
+const TILE = (() => { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#f6f6f2'; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#d8dcd6'; g.lineWidth = 4; for (let i = 0; i <= 256; i += 64) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke(); g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 2); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+const tileM = new THREE.MeshStandardMaterial({ map: TILE, roughness: 0.3 });
+mesh(new THREE.BoxGeometry(3.6, 0.2, 5.2), M(0xbdbdb5), 0, 0.1, 0, store);
+mesh(new THREE.BoxGeometry(0.2, 3.2, 5.2), tileM, -1.8, 1.7, 0, store);
+for (const zz of [-2.6, 2.6]) mesh(new THREE.BoxGeometry(3.6, 3.2, 0.2), M(0xe9efe6), 0, 1.7, zz, store);
+mesh(new THREE.BoxGeometry(3.9, 0.2, 5.6), M(0x0b6a2c), 0.1, 3.35, 0, store);
+// counter with tiled front + glass display with chicken pieces
+mesh(new THREE.BoxGeometry(0.5, 0.95, 3.6), tileM, 1.48, 0.57, 0, store);
+mesh(new THREE.BoxGeometry(0.6, 0.06, 3.8), M(0x2a2a2a, { roughness: 0.3, metalness: 0.4 }), 1.48, 1.07, 0, store);
+mesh(new THREE.BoxGeometry(0.5, 0.42, 1.8), new THREE.MeshStandardMaterial({ color: 0xcfefff, transparent: true, opacity: 0.25, roughness: 0.05 }), 1.48, 1.31, -0.85, store);
+for (let k = 0; k < 14; k++) { const p = mesh(new THREE.SphereGeometry(0.08, 12, 9), M(k % 3 ? 0xf0a890 : 0xe88a7a, { roughness: 0.45 }), 1.38 + (k % 2) * 0.14, 1.17, -1.6 + k * 0.11, store); p.scale.set(1, 0.6, 1.4); }
+// egg trays on the counter
+const eggM = M(0xf4ead2, { roughness: 0.4 });
+for (let tr = 0; tr < 2; tr++) { mesh(new THREE.BoxGeometry(0.42, 0.04, 0.42), M(0xb9a27a), 1.48, 1.12 + tr * 0.08, 0.9, store);
+  for (let k = 0; k < 9; k++) { const e = mesh(new THREE.SphereGeometry(0.045, 10, 8), eggM, 1.34 + (k % 3) * 0.14, 1.17 + tr * 0.08, 0.76 + Math.floor(k / 3) * 0.14, store); e.scale.y = 1.25; } }
+// weighing scale
+mesh(new THREE.BoxGeometry(0.34, 0.12, 0.34), M(0xe8e8e8, { metalness: 0.5, roughness: 0.3 }), 1.48, 1.16, 1.55, store);
+mesh(new THREE.BoxGeometry(0.02, 0.08, 0.2), new THREE.MeshBasicMaterial({ color: 0x3aff6a }), 1.66, 1.16, 1.55, store);
+// shelves on back wall with masala packets
+for (let sh = 0; sh < 2; sh++) { mesh(new THREE.BoxGeometry(0.4, 0.05, 4.2), M(0x8a5a2a), -1.5, 1.5 + sh * 0.6, 0, store);
+  for (let k = 0; k < 12; k++) mesh(new THREE.BoxGeometry(0.12, 0.3, 0.22), M([0xe0341c, 0xffb21a, 0x2a8a3a, 0x8a2a5a][(k + sh) % 4]), -1.5, 1.68 + sh * 0.6, -1.9 + k * 0.34, store); }
+const sign = mesh(new THREE.BoxGeometry(0.1, 0.9, 4.8), [new THREE.MeshStandardMaterial({ map: textTex(['CHICKEN & MEAT', 'Grahak Seva Partner • SUKMA'], 1024, 200, '#ffd640', '#0a3a1a', [80, 44]) }), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640), M(0xffd640)], 2.1, 2.95, 0, store);
+// ---------- FAMILY HOUSE at (5.8, z=-100), door facing -x, courtyard in front ----------
+const HOUSE_Z = -100;
+const house = new THREE.Group(); house.position.set(7.0, 0, HOUSE_Z); house.rotation.y = -Math.PI / 2; world.add(house);
+mesh(new THREE.BoxGeometry(5.4, 2.9, 3.6), M(0xf6e6c4), 0, 1.45, 0, house);
+mesh(new THREE.BoxGeometry(5.8, 0.25, 4.0), M(0x0b6a2c), 0, 3.0, 0, house);
+mesh(new THREE.BoxGeometry(5.8, 0.4, 0.1), M(0xd8a93a, { metalness: 0.5, roughness: 0.35 }), 0, 2.75, 1.85, house);
+mesh(new THREE.BoxGeometry(1.1, 2.0, 0.12), M(0x6a3a18), 0, 1.0, 1.82, house);
+mesh(new THREE.BoxGeometry(0.9, 0.7, 0.1), M(0x6fa8d8), 1.8, 1.6, 1.82, house); mesh(new THREE.BoxGeometry(0.9, 0.7, 0.1), M(0x6fa8d8), -1.8, 1.6, 1.82, house);
+const yard = mesh(new THREE.PlaneGeometry(6.4, 2.3), M(0xc9a57a, { roughness: 0.95 }), 0, 0.015, 2.9, house); yard.rotation.x = -Math.PI / 2;
+// low courtyard wall with gate opening
+for (const [xx, len] of [[-2.35, 1.7], [2.35, 1.7]]) mesh(new THREE.BoxGeometry(len, 0.6, 0.15), M(0xe8d8b8), xx, 0.3, 4.05, house);
+// charpai (cot) on the left side of the yard
+{ const cot = new THREE.Group(); cot.position.set(-2.3, 0, 2.75); house.add(cot);
+  for (const [a, b] of [[-0.9, -0.42], [0.9, -0.42], [-0.9, 0.42], [0.9, 0.42]]) mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.45, 8), M(0x6a4422), a, 0.22, b, cot);
+  mesh(new THREE.BoxGeometry(1.9, 0.06, 0.9), M(0xd9b77a), 0, 0.45, 0, cot); }
+// clay chulha with cooking pot (steam later)
+const POT = new THREE.Vector3();
+{ const st = new THREE.Group(); st.position.set(2.3, 0, 2.9); house.add(st);
+  mesh(new THREE.CylinderGeometry(0.38, 0.45, 0.4, 20), M(0xa8623a), 0, 0.2, 0, st);
+  mesh(new THREE.SphereGeometry(0.32, 20, 14, 0, Math.PI * 2, Math.PI * 0.35, Math.PI * 0.65), M(0x9a9a9a, { metalness: 0.8, roughness: 0.25 }), 0, 0.72, 0, st);
+  mesh(new THREE.TorusGeometry(0.27, 0.025, 8, 24), M(0xb0b0b0, { metalness: 0.8, roughness: 0.25 }), 0, 0.79, 0, st).rotation.x = Math.PI / 2;
+  const fire = mesh(new THREE.ConeGeometry(0.12, 0.25, 8), new THREE.MeshBasicMaterial({ color: 0xff8a1a }), 0, 0.26, 0.36, st);
+  house.updateMatrixWorld(true); st.updateMatrixWorld(true); st.localToWorld(POT.set(0, 0.85, 0)); }
+const steam = [];
+for (let i = 0; i < 14; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4, depthWrite: false })); m.userData = { ph: i / 14 }; world.add(m); steam.push(m); }
+function steamAt(t) { steam.forEach(m => { const u = (t * 0.45 + m.userData.ph) % 1; m.position.set(POT.x + 0.08 * Math.sin(u * 9 + m.userData.ph * 20), POT.y + u * 1.3, POT.z + 0.06 * Math.cos(u * 7)); m.scale.setScalar(0.6 + u * 1.8); m.material.opacity = 0.45 * (1 - u); }); }
+roadSign(2.7, HOUSE_Z - 4.2, -0.33, 'SUKMA', 'सुकमा • Chhattisgarh');
+roadSign(2.9, -3.5, -0.35, 'SUKMA', 'सुकमा • Chhattisgarh');
+
+// ---------- CHARACTERS ----------
+const rider = makeMan(tex); world.add(rider);
+const bike = makeBike(tex); world.add(bike);
+const shop = makeMan(tex, { shirt: 0xd8e6f2, shirtD: 0xb8cada, pants: 0x3a3a3a, helmet: false, logos: false, moustache: true, glasses: false, skin: 0xa0663e });
+{ const J = shop.userData.J; mesh(new RoundedBoxGeometry(0.34, 0.5, 0.03, 2, 0.01), M(0xb02020), 0, 0.24, 0.135, J.spine); // red apron
+  mesh(new THREE.CylinderGeometry(0.1, 0.11, 0.07, 20), M(0xffffff), 0, 0.235, -0.005, J.head); } // white cap
+world.add(shop);
+const cust = makeMan(tex, { shirt: 0xf0b030, shirtD: 0xd09010, helmet: false, logos: false, moustache: false, female: true, saree: 0x7a2a8a, pallu: 0xf0b030, skin: 0xb07448 });
+cust.scale.setScalar(0.95); world.add(cust);
+const papa = makeMan(tex, { shirt: 0x3a6ab0, shirtD: 0x2a5090, pants: 0xe8e2d0, helmet: false, logos: false, moustache: true, skin: 0x9a6038 });
+world.add(papa);
+const girl = makeMan(tex, { shirt: 0xff6a8a, shirtD: 0xe04a6a, helmet: false, logos: false, moustache: false, female: true, saree: 0xff6a8a, pallu: 0xffd640, skin: 0xb07448 });
+girl.scale.setScalar(0.58); world.add(girl);
+// chicken order bag (green bag, sealed white box inside)
+function makeMeatBag() {
+  const g = new THREE.Group();
+  mesh(new RoundedBoxGeometry(0.38, 0.34, 0.24, 2, 0.04), [M(0x007000), M(0x007000), M(0x007000), M(0x007000), new THREE.MeshStandardMaterial({ map: tex.jv }), new THREE.MeshStandardMaterial({ map: tex.jv })], 0, -0.22, 0, g);
+  mesh(new THREE.TorusGeometry(0.08, 0.012, 6, 16, Math.PI), M(0x005000), 0, -0.04, 0, g);
+  mesh(new THREE.BoxGeometry(0.3, 0.06, 0.18), M(0xffffff, { roughness: 0.4 }), 0, -0.04, 0, g);
+  mesh(new THREE.BoxGeometry(0.31, 0.012, 0.03), M(0xd8a93a), 0, -0.005, 0, g);
+  return g;
+}
+const bag = makeMeatBag(); world.add(bag);
+const handPos = (man, side) => { const v = new THREE.Vector3(); man.userData.J.arm[side].hand.getWorldPosition(v); return v; };
+const sparks = [];
+for (let i = 0; i < 50; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.035), new THREE.MeshBasicMaterial({ color: [0xffd640, 0xf2d27a, 0xffffff, 0x3cb44a][i % 4] }));
+  m.userData = { a: i * 2.399, sp: 1.2 + (i * 37 % 30) / 15, up: 2.5 + (i * 53 % 40) / 10, r: i * 0.7 }; world.add(m); sparks.push(m); }
+
+// ================= STUDIOS =================
+const studio = new THREE.Scene();
+function bgTex(c0, c1, c2, bok) { const c = document.createElement('canvas'); c.width = 540; c.height = 960; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(270, 330, 40, 270, 480, 620); gr.addColorStop(0, c0); gr.addColorStop(0.45, c1); gr.addColorStop(1, c2);
+  g.fillStyle = gr; g.fillRect(0, 0, 540, 960);
+  for (let i = 0; i < 26; i++) { const x = (i * 197) % 540, y = (i * 331) % 960, r = 6 + (i * 13) % 26; const bg = g.createRadialGradient(x, y, 0, x, y, r);
+    bg.addColorStop(0, bok); bg.addColorStop(1, 'rgba(255,215,120,0)'); g.fillStyle = bg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+const BG_GREEN = bgTex('#11743a', '#06401f', '#011208', 'rgba(255,215,120,0.28)');
+const BG_SPICE = bgTex('#3a8a4a', '#0c4a24', '#03140a', 'rgba(255,200,110,0.32)');
+studio.background = BG_GREEN;
+const stage = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.3, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x0a3a1a, roughness: 0.15, metalness: 0.4 })); studio.add(stage);
+const stageRim = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.035, 12, 96), new THREE.MeshStandardMaterial({ color: 0xd8a93a, roughness: 0.25, metalness: 0.9 })); stageRim.rotation.x = Math.PI / 2; studio.add(stageRim);
+const goldL = new THREE.PointLight(0xffd890, 18, 12); goldL.position.set(-2.5, 3, 3); studio.add(goldL);
+studio.add(new THREE.HemisphereLight(0xffffff, 0x224422, 1.5));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 8); studio.add(key);
+const screenC = document.createElement('canvas'); screenC.width = 540; screenC.height = 1100;
+const screenT = new THREE.CanvasTexture(screenC); screenT.colorSpace = THREE.SRGBColorSpace;
+const phone = new THREE.Group(); studio.add(phone);
+mesh(new RoundedBoxGeometry(2.3, 4.6, 0.25, 4, 0.22), M(0x1b1b1b, { roughness: 0.25, metalness: 0.3 }), 0, 0, 0, phone);
+mesh(new THREE.PlaneGeometry(2.1, 4.3), new THREE.MeshBasicMaterial({ map: screenT, toneMapped: false }), 0, 0, 0.13, phone);
+// floating 3D items around the phone: eggs, onion, tomato, drumstick, chilli, garlic
+const floaters = [];
+function drumstick() { const g = new THREE.Group(); const meat = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), M(0xc8743a, { roughness: 0.4 })); meat.scale.set(1, 1.35, 1); g.add(meat);
+  const bone = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 10), M(0xf4ead8)); bone.position.y = -0.55; g.add(bone);
+  for (const s of [-1, 1]) { const k = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), M(0xf4ead8)); k.position.set(s * 0.06, -0.82, 0); g.add(k); } return g; }
+[['egg', -1.9, 1.7], ['drum', 1.9, 1.3], ['onion', -1.8, -1.3], ['tom', 1.8, -1.6], ['egg', 1.6, 2.7], ['chilli', -1.6, -2.7]].forEach(([k, x, y], i) => {
+  let m; if (k === 'egg') { m = new THREE.Mesh(new THREE.SphereGeometry(0.28, 20, 14), M(0xf6ecd4, { roughness: 0.35 })); m.scale.y = 1.3; }
+  else if (k === 'drum') m = drumstick();
+  else if (k === 'onion') m = new THREE.Mesh(new THREE.SphereGeometry(0.32, 20, 14), M(0x9a3a6a, { roughness: 0.35 }));
+  else if (k === 'tom') m = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), M(0xd8261c, { roughness: 0.3 }));
+  else { m = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.6, 6, 10), M(0x2a9a2a, { roughness: 0.35 })); }
+  m.userData = { x, y, i }; studio.add(m); floaters.push(m); });
+const card = new THREE.Group(); studio.add(card);
+mesh(new RoundedBoxGeometry(3.4, 3.4, 0.3, 4, 0.25), M(0xd8a93a, { roughness: 0.2, metalness: 0.85 }), 0, 0, 0, card);
+mesh(new THREE.PlaneGeometry(3.1, 3.1), new THREE.MeshBasicMaterial({ map: tex.logo, toneMapped: false }), 0, 0, 0.16, card);
+const studioMan = makeMan(tex); studio.add(studioMan);
+const cam = new THREE.PerspectiveCamera(42, W / H, 0.05, 400);
+
+// ================= 2D UI helpers =================
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function caption(s, a, y = 260, size = 66, color = '#ffd640') {
+  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(s).width + 90; ctx.fillStyle = 'rgba(0,0,0,0.62)'; rr(W / 2 - w / 2, y - size * 0.95, w, size * 1.9, 32); ctx.fill();
+  ctx.fillStyle = color; ctx.fillText(s, W / 2, y + 4); ctx.restore();
+}
+function stepBadge(n, label, a) {
+  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = '40px PB'; const s = `STEP ${n} • ${label}`; const w = ctx.measureText(s).width + 64;
+  const gg = ctx.createLinearGradient(40, 40, 40 + w, 126); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a'); ctx.fillStyle = gg; rr(40, 40, w, 86, 43); ctx.fill(); ctx.fillStyle = '#062a14'; ctx.textBaseline = 'middle'; ctx.fillText(s, 72, 86); ctx.restore();
+}
+function watermark() { ctx.save(); ctx.fillStyle = '#fff'; rr(W - 196, 44, 156, 156, 26); ctx.fill(); ctx.drawImage(logoImg, W - 190, 50, 144, 144); ctx.restore(); }
+function uiCard(x, y, w, h, a, sc = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc); ctx.translate(-w / 2, -h / 2);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; ctx.fillStyle = '#fff'; rr(0, 0, w, h, 36); ctx.fill(); ctx.shadowColor = 'transparent'; }
+function txt(s, x, y, size, color, align = 'left') { ctx.font = `${size}px PB, PO`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
+function tick(cx, cy, r) { r = Math.max(0.01, r); ctx.fillStyle = '#0a9a2a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke(); }
+
+
+const ITEMS = [['Chicken (curry cut)', '#e88a7a'], ['Eggs (12)', '#f0e2c0'], ['Onion', '#9a3a6a'], ['Tomato', '#d8261c'], ['Garam Masala', '#b8661a']];
+function drawPhoneScreen(s) {
+  const c = screenC.getContext('2d'); c.fillStyle = '#fafaf8'; c.fillRect(0, 0, 540, 1100);
+  c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 150); c.drawImage(jvC, 25, 30, 90, 90);
+  c.fillStyle = '#fff'; c.font = '44px PB'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('Grahak Seva', 135, 58); c.font = '28px PB, PO'; c.fillStyle = '#ffd640'; c.fillText('Chicken & Meat • Sukma', 137, 110);
+  ITEMS.forEach(([it, col], i) => { const st = 0.5 + i * 0.4, a = clamp((s - st) / 0.25); if (a <= 0) return; const y = 175 + i * 112; c.globalAlpha = a;
+    c.fillStyle = '#eef6ea'; c.beginPath(); c.roundRect(25, y, 490, 96, 22); c.fill();
+    c.fillStyle = col; c.beginPath(); c.arc(80, y + 48, 30, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.45)'; c.beginPath(); c.arc(70, y + 38, 9, 0, 7); c.fill();
+    c.fillStyle = '#14281e'; c.font = '36px PB, PO'; c.fillText(it, 130, y + 52);
+    const on = s > st + 0.3; c.fillStyle = on ? '#008c00' : '#fff'; c.strokeStyle = '#007000'; c.lineWidth = 5; c.beginPath(); c.roundRect(440, y + 25, 46, 46, 10); c.fill(); c.stroke();
+    if (on) { c.strokeStyle = '#fff'; c.lineWidth = 7; c.beginPath(); c.moveTo(450, y + 48); c.lineTo(461, y + 60); c.lineTo(477, y + 37); c.stroke(); }
+    c.globalAlpha = 1; });
+  if (s > 2.6) { c.fillStyle = '#14281e'; c.font = '34px PB, PO'; c.textAlign = 'center'; c.fillText('Payment: Cash on Delivery', 270, 780); c.textAlign = 'left';
+    const p = s > 3.0 && s < 3.2 ? 0.94 : 1; c.save(); c.translate(270, 890); c.scale(p, p); c.fillStyle = '#ff8a00'; c.beginPath(); c.roundRect(-220, -55, 440, 110, 55); c.fill();
+    c.fillStyle = '#fff'; c.font = '46px PB, PO'; c.textAlign = 'center'; c.fillText('Place Order', 0, 4); c.textAlign = 'left'; c.restore(); }
+  if (s > 3.3) { const a = ease((s - 3.3) / 0.3); c.globalAlpha = a * 0.96; c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 1100); c.globalAlpha = a;
+    const r = 110 * back((s - 3.3) / 0.5); if (r > 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(270, 340, r, 0, 7); c.fill(); c.strokeStyle = '#008c00'; c.lineWidth = r * 0.18; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(270 - r * 0.45, 340); c.lineTo(270 - r * 0.1, 340 + r * 0.38); c.lineTo(270 + r * 0.5, 340 - r * 0.35); c.stroke(); }
+    c.fillStyle = '#fff'; c.font = '58px PB, PO'; c.textAlign = 'center'; c.fillText('Order placed!', 270, 545);
+    c.fillStyle = '#ffd640'; c.font = '36px PB, PO'; c.fillText('Your delivery code', 270, 700); c.font = '84px PB'; c.fillText('7 2 4 6', 270, 800);
+    c.fillStyle = '#fff'; c.font = '30px PB, PO'; c.fillText('Tell this code at delivery', 270, 900); c.textAlign = 'left'; c.globalAlpha = 1; }
+  screenT.needsUpdate = true;
+}
+
+// ================= TIMELINE =================
+const SC = [5.5, 11.0, 17.0, 22.5, 30.5, 34.5, 39.5]; // scene end times
+window.DURATION = 39.5;
+function bikeAt(x, z, rot, wheelT) { bike.position.set(x, 0, z); bike.rotation.set(0, rot, 0); for (const w of bike.userData.wheels) w.rotation.x = wheelT * 16; }
+function riderOnBike(t) { rider.position.copy(bike.position); rider.rotation.copy(bike.rotation); rider.translateY(0.86); rider.translateZ(-0.2); poseRide(rider, t); }
+function place(man, x, z, rot) { man.position.set(x, 0, z); man.rotation.set(0, rot, 0); }
+function setCam(p, t) { cam.position.set(...p); cam.lookAt(...t); }
+const HZ = HOUSE_Z, FACE_ROAD = -Math.PI / 2;
+
+window.renderAt = function (t) {
+  let scene = world; sparks.forEach(c => c.visible = false); bag.visible = false; floaters.forEach(f => f.visible = false);
+  studioMan.visible = false; phone.visible = false; card.visible = false; stage.visible = stageRim.visible = false; studio.background = BG_GREEN;
+  poseStand(shop, t); poseStand(cust, t); poseStand(papa, t * 0.8 + 1); poseStand(girl, t * 1.3); shop.visible = cust.visible = papa.visible = girl.visible = true; rider.visible = bike.visible = true;
+  place(shop, -4.75, -9.0, Math.PI / 2); place(cust, 4.5, HZ + 0.3, FACE_ROAD); place(papa, 4.7, HZ - 1.1, FACE_ROAD + 0.25); place(girl, 4.25, HZ + 1.05, FACE_ROAD - 0.35);
+  steamAt(t); girl.position.y = 0;
+  let s;
+  if (t < SC[0]) { // 1. TOP-DOWN CRANE over the Sukma courtyard, sweeping down to the family
+    s = t; sunAt(3, HZ); bikeAt(0.8, HZ + 30, Math.PI, 0); riderOnBike(0); rider.visible = bike.visible = false;
+    const k = inout(clamp(s / 4.6));
+    setCam([lerp(3.2, -2.4, k), lerp(17, 2.0, k), lerp(HZ + 1.6, HZ + 8.6, k)], [lerp(4.0, 3.8, k), lerp(0, 1.35, k), lerp(HZ - 0.2, HZ - 1.4, k)]);
+    if (s > 2.2) { const J = cust.userData.J; const q = ease((s - 2.2) / 0.4); J.arm[1].sh.rotation.set(0, 0, lerp(0.12, 2.5, q)); J.arm[1].el.rotation.set(0, 0, 0.35 + 0.35 * Math.sin(s * 6) * q); }
+    if (s > 2.6) { const J = papa.userData.J; J.arm[-1].sh.rotation.set(-0.3, 0, -0.5); J.arm[1].sh.rotation.set(-0.3, 0, 0.5); }
+    girl.position.y = Math.abs(Math.sin(s * 4.5)) * 0.1;
+  } else if (t < SC[1]) { // 2. ORDER on phone, floating eggs / drumstick / onion
+    scene = studio; studio.background = BG_SPICE; s = t - SC[0]; phone.visible = true;
+    const k = back(s / 0.9); phone.position.set(0, lerp(7, 0.3, k), 0);
+    phone.rotation.set(lerp(0.6, -0.06, ease(s / 1.2)) + 0.03 * Math.sin(s), lerp(0.9, -0.16, ease(s / 1.4)) + 0.08 * Math.sin(s * 0.9), lerp(-0.2, 0, ease(s / 1.4)));
+    floaters.forEach(f => { const d = f.userData; f.visible = true; const a = back((s - 0.4 - d.i * 0.12) / 0.6); f.scale.setScalar(Math.max(0.001, a));
+      f.position.set(d.x + 0.1 * Math.sin(s * 1.3 + d.i), d.y + 0.3 + 0.12 * Math.sin(s * 1.8 + d.i * 2), 0.8 + 0.2 * (d.i % 2)); f.rotation.set(s * 0.5 + d.i, s * 0.7, 0.3 * Math.sin(s + d.i)); });
+    drawPhoneScreen(s); setCam([lerp(1.4, -0.2, ease(s / 5.5)), lerp(-0.4, 0.4, ease(s / 5.5)), lerp(10.0, 9.6, ease(s / 5.5))], [0, 0.3, 0]);
+  } else if (t < SC[2]) { // 3. MEAT PARTNER SHOP: low sliding dolly along the counter, handover
+    s = t - SC[1]; sunAt(-4, -9);
+    bikeAt(-1.0, -6.2, Math.PI * 0.85, 0); papa.visible = cust.visible = girl.visible = false;
+    place(rider, -3.45, -9.0, -Math.PI / 2); poseStand(rider, s);
+    const giveK = ease((s - 2.6) / 0.6);
+    poseHold(shop, 1, s > 2.6 ? lerp(0.5, 1.1, giveK) : 0.5, s > 2.6 ? lerp(1.0, 0.3, giveK) : 1.0);
+    if (s > 2.4) poseHold(rider, -1, s < 3.6 ? lerp(0.12, 1.0, ease((s - 2.4) / 0.5)) : lerp(1.0, 0.4, ease((s - 3.6) / 0.5)), s < 3.6 ? 0.4 : 0.8);
+    shop.updateMatrixWorld(true); rider.updateMatrixWorld(true);
+    bag.visible = true; bag.rotation.set(0, Math.PI / 2, 0);
+    const tr = ease((s - 3.15) / 0.4); bag.position.copy(handPos(shop, 1)).lerp(handPos(rider, -1), tr);
+    const q = inout(s / 6.0);
+    setCam([lerp(0.0, -2.7, q), lerp(1.45, 1.55, q), lerp(-12.6, -5.3, q)], [lerp(-4.4, -4.1, q), lerp(1.15, 1.35, q), lerp(-9.6, -9.0, q)]);
+  } else if (t < SC[3]) { // 4. RIDE: overhead drone swooping down to a low chase
+    s = t - SC[2]; const L = SC[3] - SC[2];
+    const z = lerp(-14, HZ + 16, s / L);
+    bikeAt(0.6, z, Math.PI, s); riderOnBike(s); sunAt(0, z); shop.visible = false;
+    const k = inout(s / L);
+    setCam([0.6 + lerp(0.2, 2.6, k), lerp(13, 2.0, k), z + lerp(1.4, 5.2, k)], [0.6, lerp(0, 1.1, k), z - lerp(0.2, 1.6, k)]);
+  } else if (t < SC[4]) { // 5. ARRIVE at the family courtyard: code + handover, pot steaming
+    s = t - SC[3]; sunAt(3, HZ); shop.visible = false;
+    const zb = lerp(HZ + 16, HZ + 0.9, ease(s / 1.6));
+    bikeAt(0.6, zb, Math.PI, Math.min(s, 1.6) * 0.6);
+    if (s < 1.6) { riderOnBike(s); }
+    else if (s < 3.0) { const q = inout((s - 1.6) / 1.4); place(rider, lerp(1.3, 3.65, q), lerp(HZ + 0.9, HZ + 0.3, q), lerp(1.82, Math.PI / 2, ease((q - 0.75) / 0.25)));
+      if (q < 1) poseWalk(rider, s * 9, true); else { poseStand(rider, s); poseHold(rider, 1, 0.35, 0.9); }
+      rider.updateMatrixWorld(true); bag.visible = true; bag.position.copy(handPos(rider, 1)); bag.rotation.set(0, Math.PI / 2, 0); }
+    else {
+      place(rider, 3.65, HZ + 0.3, Math.PI / 2); poseStand(rider, s);
+      const giveK = ease((s - 5.2) / 0.6);
+      poseHold(rider, 1, lerp(0.35, 1.0, giveK), lerp(0.9, 0.4, giveK));
+      poseHold(cust, -1, s < 5.4 ? 0.3 : lerp(0.3, 0.9, ease((s - 5.4) / 0.4)), 0.5);
+      if (s > 6.1) poseHold(cust, 1, 1.0, 0.4); // hands the cash
+      rider.updateMatrixWorld(true); cust.updateMatrixWorld(true);
+      bag.visible = true; bag.rotation.set(0, Math.PI / 2, 0);
+      bag.position.copy(handPos(rider, 1)).lerp(handPos(cust, -1), ease((s - 5.6) / 0.4));
+      const J = girl.userData.J; J.arm[1].sh.rotation.set(0, 0, 2.5); J.arm[1].el.rotation.set(0, 0, 0.35 + 0.4 * Math.sin(s * 7));
+      if (s > 6.3) { girl.position.y = Math.abs(Math.sin((s - 6.3) * 5)) * 0.12; const Jp = papa.userData.J; Jp.arm[1].sh.rotation.set(0, 0, 2.4); Jp.arm[1].el.rotation.set(0, 0, 0.5); }
+      if (s > 6.3) { const c = s - 6.3; sparks.forEach(m => { const d = m.userData; m.visible = true;
+        m.position.set(4.1 + Math.cos(d.a) * d.sp * c * 0.5, 2.2 + d.up * c - 4.9 * c * c * 0.3, HZ + 0.3 + Math.sin(d.a) * d.sp * c * 0.5); m.rotation.set(d.r + c * 6, d.r * 2 + c * 4, 0); }); }
+    }
+    if (s < 1.6) setCam([-2.0, 2.4, HZ + 9.0], [2.6, 1.1, HZ + 0.6]);
+    else if (s < 3.0) { const q = (s - 1.6) / 1.4; setCam([lerp(5.0, 4.95, q), 1.75, HZ + lerp(2.1, 1.9, q)], [lerp(2.2, 3.0, q), 1.2, HZ + lerp(0.7, 0.4, q)]); }
+    else { const k = ease((s - 3.0) / 5.0); setCam([lerp(1.1, 0.9, k), lerp(1.6, 1.9, k), HZ + lerp(3.4, 4.6, k)], [lerp(4.05, 4.2, k), lerp(1.15, 1.05, k), HZ + lerp(0.15, -0.1, k)]); }
+  } else if (t < SC[5]) { // 6. SUBSCRIBE moment (partner on the right, points left)
+    scene = studio; s = t - SC[4]; studioMan.visible = true; stage.visible = stageRim.visible = true;
+    stage.position.set(0.7, -1.0, 0.6); stageRim.position.set(0.7, -0.94, 0.6);
+    studioMan.scale.setScalar(1.6); studioMan.position.set(0.7, -0.95, 0.6); studioMan.rotation.set(0, -0.25, 0); poseStand(studioMan, s);
+    const J = studioMan.userData.J; const k = ease((s - 0.3) / 0.5);
+    J.arm[-1].sh.rotation.set(-0.35 * k, 0, -lerp(0.12, 2.35, k)); J.arm[-1].el.rotation.set(0, 0, -0.05 * Math.sin(s * 5)); J.arm[-1].hand.rotation.set(0, 0, 0);
+    J.head.rotation.set(-0.12 * k, -0.15 * k, 0);
+    setCam([0, 1.2, 10.5], [0, 1.2, 0]);
+  } else { // 7. CTA (premium ending)
+    scene = studio; s = t - SC[5]; card.visible = true; studioMan.visible = true;
+    card.position.set(0, 3.2 + 0.06 * Math.sin(s * 2), -0.5); card.scale.setScalar(Math.max(0.001, back(s / 0.8)) * 0.7);
+    card.rotation.set(0.06 * Math.sin(s * 1.5), lerp(-Math.PI * 1.5, 0, ease(s / 1.3)) + 0.1 * Math.sin(s * 1.2), 0);
+    studioMan.rotation.set(0, 0, 0); studioMan.position.set(0, -0.95, 0.6); studioMan.scale.setScalar(1.6); poseStand(studioMan, s);
+    const J = studioMan.userData.J; J.arm[1].sh.rotation.set(0, 0, 2.5); J.arm[1].el.rotation.set(0, 0, 0.4 + 0.35 * Math.sin(s * 6));
+    studioMan.rotation.y = 0.2 * Math.sin(s * 0.8);
+    setCam([0, 0.6, 11], [0, 0.6, 0]);
+  }
+  renderer.render(scene, cam);
+  ctx.clearRect(0, 0, W, H); ctx.drawImage(renderer.domElement, 0, 0);
+  // ----- overlays -----
+  if (t < SC[0]) { s = t;
+    caption('For the people of Sukma!', ease((s - 0.2) / 0.5), 330, 72, '#ffd640');
+    goldPill('Sunday Special at Home', clamp((s - 1.8) / 0.3), back((s - 1.8) / 0.5), 1600, 58);
+    txtShadow('Grahak Seva Home Delivery', ease((s - 2.4) / 0.4), 1745, 46, '#ffffff'); }
+  else if (t < SC[1]) { s = t - SC[0];
+    caption('Chicken & eggs for the family', ease((s - 0.2) / 0.4), 250, 54, '#ffffff');
+    caption('Order on the Grahak Seva app', ease((s - 0.6) / 0.4), 1690, 52);
+    if (s > 3.6) caption('Cash on Delivery  •  Delivery Code', ease((s - 3.6) / 0.4), 1840, 40, '#ffffff'); }
+  else if (t < SC[2]) { s = t - SC[1];
+    caption('Partner shop packs your order', ease((s - 0.2) / 0.4), 330, 52);
+    if (s > 3.6) goldPill('Chicken • Eggs • Masala', clamp((s - 3.6) / 0.3), back((s - 3.6) / 0.5), 1640, 52); }
+  else if (t < SC[3]) { s = t - SC[2]; const L = SC[3] - SC[2];
+    caption('On the way to your home', ease((s - 0.2) / 0.4), 330, 56);
+    const a = ease((s - 0.6) / 0.4); uiCard(70, 1500, 940, 260, a);
+    txt('Delivery partner is on the way', 60, 58, 42, '#0a3a1a');
+    ctx.strokeStyle = '#cfe3cf'; ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(80, 170); ctx.bezierCurveTo(300, 100, 600, 240, 860, 150); ctx.stroke();
+    const p = clamp(s / L); ctx.strokeStyle = '#0a9a2a'; ctx.beginPath();
+    for (let i = 0; i <= 40; i++) { const u = i / 40 * p; const x = bez(80, 300, 600, 860, u), y = bez(170, 100, 240, 150, u); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); } ctx.stroke();
+    ctx.fillStyle = '#b02020'; ctx.beginPath(); ctx.arc(80, 170, 16, 0, 7); ctx.fill(); ctx.fillStyle = '#0a6a2c'; ctx.beginPath(); ctx.arc(860, 150, 18, 0, 7); ctx.fill();
+    const bx = bez(80, 300, 600, 860, p), by = bez(170, 100, 240, 150, p); ctx.fillStyle = '#ffc61a'; ctx.strokeStyle = '#0a3a1a'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(bx, by, 26, 0, 7); ctx.fill(); ctx.stroke();
+    txt('Shop', 80, 222, 30, '#4a6a5a', 'center'); txt('Home', 860, 205, 30, '#4a6a5a', 'center'); ctx.restore(); }
+  else if (t < SC[4]) { s = t - SC[3];
+    if (s > 1.0 && s < 3.8) { const a = ease((s - 1.0) / 0.3) * (1 - ease((s - 3.5) / 0.3)); uiCard(90, 1520, 900, 200, a, back((s - 1.0) / 0.4)); ctx.fillStyle = '#ffc61a'; ctx.beginPath(); ctx.arc(170, 100, 46, 0, 7); ctx.fill();
+      ctx.drawImage(jvC, 140, 70, 60, 60); txt('Partner has arrived!', 240, 72, 44, '#0a3a1a'); txt('Tell your delivery code', 240, 138, 34, '#4a6a5a'); ctx.restore(); }
+    if (s > 4.6 && s < 6.6) { const a = ease((s - 4.6) / 0.3) * (1 - ease((s - 6.3) / 0.3)); uiCard(190, 1470, 700, 270, a, back((s - 4.6) / 0.4));
+      txt('Delivery code', 350, 62, 36, '#4a6a5a', 'center');
+      const digits = ['7', '2', '4', '6']; digits.forEach((d, i) => { const da = clamp((s - 4.8 - i * 0.22) / 0.2); if (da <= 0) return; ctx.globalAlpha = a * da;
+        const g = ctx.createLinearGradient(0, 110, 0, 220); g.addColorStop(0, '#f6dc8c'); g.addColorStop(1, '#c9962e'); ctx.fillStyle = g; rr(95 + i * 130, 105, 110, 120, 22); ctx.fill(); txt(d, 150 + i * 130, 170, 72, '#062a14', 'center'); });
+      ctx.globalAlpha = a; if (s > 5.8) tick(640, 60, 34 * back((s - 5.8) / 0.4)); ctx.restore(); }
+    if (s > 6.4) { const a2 = ease((s - 6.4) / 0.4); uiCard(130, 1440, 820, 330, a2, back((s - 6.4) / 0.5));
+      const k = back((s - 6.6) / 0.5); tick(410, 115, 64 * k); txt('Delivered!', 410, 228, 60, '#007000', 'center'); txt('Code OK  •  Cash on Delivery', 410, 290, 34, '#4a6a5a', 'center'); ctx.restore();
+      goldPill('Happy Sunday, Sukma!', clamp((s - 6.7) / 0.3), back((s - 6.7) / 0.5), 330, 62); } }
+  else if (t < SC[5]) { s = t - SC[4];
+    const ring = Math.sin(Math.max(0, s - 1.2) * 14) * Math.exp(-Math.max(0, s - 1.2) * 1.2) * (s > 1.2 ? 1 : 0);
+    subscribePill('SUBSCRIBE', clamp((s - 0.2) / 0.3), back((s - 0.2) / 0.5) * (1 + 0.03 * Math.sin(Math.max(0, s - 1) * 5)), 430, 600, ring);
+    txtShadow('More videos on the', ease((s - 0.8) / 0.4), 340, 52, '#ffffff');
+    txtShadow('Grahak Seva channel', ease((s - 0.9) / 0.4), 425, 66, '#ffd640');
+    outlinePill('Tap the bell too!', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1720, 44); }
+  else { s = t - SC[5]; const pulse = 1 + 0.03 * Math.sin(Math.max(0, s - 1.4) * 6);
+    goldPill('DOWNLOAD TODAY', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1150, 62);
+    outlinePill('Order chicken & meat from home', clamp((s - 1.3) / 0.3), back((s - 1.3) / 0.5), 1280, 38);
+    const ha = ease((s - 1.6) / 0.4);
+    if (ha > 0.01) { ctx.save(); ctx.globalAlpha = ha; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('SCAN TO DOWNLOAD', W / 2, 1385, 48, '#f2d27a', 'center'); ctx.restore(); }
+    [[300, qrImg, 'Google Play', 1.8], [780, qrIos, 'App Store', 2.05]].forEach(([cx, im, bot, st]) => {
+      const qa = clamp((s - st) / 0.3), qs = back((s - st) / 0.5); if (qa <= 0.01) return;
+      ctx.save(); ctx.globalAlpha = qa; ctx.translate(cx, 1600); ctx.scale(qs, qs);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 28; const gg = ctx.createLinearGradient(-150, -150, 150, 150); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a');
+      ctx.fillStyle = gg; rr(-150, -150, 300, 300, 30); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; rr(-138, -138, 276, 276, 22); ctx.fill();
+      ctx.drawImage(im, -126, -126, 252, 252);
+      txt(bot, 0, 192, 36, '#ffffff', 'center'); ctx.restore(); });
+    const ca = ease((s - 2.5) / 0.4); if (ca > 0.01) { ctx.save(); ctx.globalAlpha = ca; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('Call: 85000 67766', W / 2, 1855, 44, '#f2d27a', 'center'); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = ease(s / 0.6); ctx.strokeStyle = 'rgba(216,169,58,0.85)'; ctx.lineWidth = 4; rr(26, 26, W - 52, H - 52, 40); ctx.stroke(); ctx.restore(); }
+  if (t < SC[4]) watermark();
+  return out.toDataURL('image/jpeg', 0.92);
+};
+function bell(x, y, r, rot, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(-r * 0.75, r * 0.55); ctx.quadraticCurveTo(-r * 0.62, r * 0.35, -r * 0.6, -r * 0.1); ctx.bezierCurveTo(-r * 0.6, -r * 0.75, r * 0.6, -r * 0.75, r * 0.6, -r * 0.1);
+  ctx.quadraticCurveTo(r * 0.62, r * 0.35, r * 0.75, r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.12, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, r * 0.68, r * 0.17, 0, Math.PI); ctx.fill(); ctx.restore(); }
+function subscribePill(label, a, sc, x, y, ring) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = '62px PB, PO'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText(label).width, w = tw + 230, h = 124;
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; ctx.fillStyle = '#e01b24'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText(label, -w / 2 + 60 + tw / 2, 4);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w / 2 - 78, 0, 44, 0, 7); ctx.fill(); bell(w / 2 - 78, 0, 40, ring * 0.45, '#e01b24'); ctx.restore(); }
+function goldPill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 130, h = size * 1.9;
+  const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#f6dc8c'); g.addColorStop(0.5, '#c9962e'); g.addColorStop(1, '#f2d27a');
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#062a14'; ctx.fillText(s, 0, 4); ctx.restore(); }
+function outlinePill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 100, h = size * 1.9;
+  ctx.fillStyle = 'rgba(0,30,12,0.55)'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.strokeStyle = '#d8a93a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f6e7b8'; ctx.fillText(s, 0, 3); ctx.restore(); }
+function bez(a, b, c, d, u) { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; }
+function pill(s, a, sc, y, size, bg, fg) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 110, h = size * 1.9;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; ctx.fillStyle = bg; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = fg; ctx.fillText(s, 0, 4); ctx.restore(); }
+function txtShadow(s, a, y, size, color) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 12; ctx.fillStyle = color; ctx.fillText(s, W / 2, y); ctx.restore(); }
+window.ready = true;
+</script></body></html>
