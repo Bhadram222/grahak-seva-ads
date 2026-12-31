@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>html,body{margin:0}</style>
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+</head><body>
+<script type="module">
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { FontLoader } from 'three/addons/loaders/FontLoader.js';
+import { TextGeometry } from 'three/addons/geometries/TextGeometry.js';
+import { makeMan, makeBike, poseStand, poseRide, poseWalk, poseHold } from './character.js';
+
+const W = 1080, H = 1920;
+const font = new FontFace('PB', 'url(./Poppins-Bold.ttf)'); await font.load(); document.fonts.add(font);
+const fontOr = new FontFace('PO', 'url(./NotoSansOriya-Bold.ttf)'); await fontOr.load(); document.fonts.add(fontOr);
+const logoImg = new Image(); logoImg.src = './logo.jpg'; await logoImg.decode();
+const qrImg = new Image(); qrImg.src = './qr_playstore.png'; await qrImg.decode();
+const qrIos = new Image(); qrIos.src = './qr_appstore.png'; await qrIos.decode();
+const jvC = document.createElement('canvas'); jvC.width = 256; jvC.height = 256;
+{ const c = jvC.getContext('2d'); c.fillStyle = '#006600'; c.fillRect(0, 0, 256, 256); c.drawImage(logoImg, 392, 80, 240, 200, 18, 36, 220, 184); }
+const tex = { logo: new THREE.Texture(logoImg), jv: new THREE.CanvasTexture(jvC) };
+tex.logo.needsUpdate = true; tex.logo.colorSpace = tex.jv.colorSpace = THREE.SRGBColorSpace;
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setPixelRatio(1); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.15;
+const out = document.createElement('canvas'); out.width = W; out.height = H; document.body.appendChild(out);
+const ctx = out.getContext('2d');
+
+const clamp = x => Math.max(0, Math.min(1, x));
+const ease = x => 1 - Math.pow(1 - clamp(x), 3);
+const inout = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+const back = x => { x = clamp(x); const c = 1.7; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+const lerp = (a, b, k) => a + (b - a) * k;
+const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.75, ...o });
+function mesh(geo, mat, x = 0, y = 0, z = 0, parent) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+function textTex(lines, w, h, bg, fg, sizes) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d');
+  g.fillStyle = bg; g.fillRect(0, 0, w, h); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  lines.forEach((l, i) => { g.font = `${sizes[i]}px PB, PO`; g.fillText(l, w / 2, h * (i + 1) / (lines.length + 1)); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
+
+// ================= WORLD (sunny afternoon, Malkangiri village lane) =================
+const HOUSE_Z0 = -60;
+const world = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 512; c.height = 1024; const g = c.getContext('2d'); const gr = g.createLinearGradient(0, 0, 0, 1024);
+  gr.addColorStop(0, '#3f8fe6'); gr.addColorStop(0.45, '#8cc4f4'); gr.addColorStop(0.75, '#d6ecfa'); gr.addColorStop(1, '#fff0cf'); g.fillStyle = gr; g.fillRect(0, 0, 512, 1024);
+  for (let i = 0; i < 7; i++) { const x = (i * 151) % 512, y = 120 + (i * 97) % 380; for (let k = 0; k < 6; k++) { const cg = g.createRadialGradient(x + k * 26, y + Math.sin(k) * 8, 0, x + k * 26, y + Math.sin(k) * 8, 40);
+    cg.addColorStop(0, 'rgba(255,255,255,0.75)'); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.fillRect(x + k * 26 - 40, y - 40, 80, 80); } }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; world.background = t; }
+world.fog = new THREE.Fog(0xd8e6ee, 40, 140);
+world.add(new THREE.HemisphereLight(0xeaf4ff, 0x6a7a40, 1.15));
+const sun = new THREE.DirectionalLight(0xfff0d0, 2.4); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.normalBias = 0.03; Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 12, bottom: -12, near: 1, far: 80 });
+world.add(sun); world.add(sun.target);
+function sunAt(x, z) { sun.position.set(x + 12, 16, z + 9); sun.target.position.set(x, 0, z); sun.shadow.camera.updateProjectionMatrix(); }
+const ground = mesh(new THREE.PlaneGeometry(300, 300), M(0x7aa04a), 0, 0, -40, world); ground.rotation.x = -Math.PI / 2;
+const road = mesh(new THREE.PlaneGeometry(4.6, 140), M(0xb08a62), 0, 0.01, -40, world); road.rotation.x = -Math.PI / 2;
+for (let i = 0; i < 9; i++) { const h = mesh(new THREE.SphereGeometry(20 + (i % 3) * 6, 18, 10), M(i % 2 ? 0x4f7a44 : 0x5f8a4a, { flatShading: true }), (i % 2 ? 1 : -1) * (46 + (i * 7) % 18), -7, 10 - i * 16, world); h.scale.y = 0.5; h.castShadow = false; }
+function roadSign(x, z, rot, l1, l2) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
+  for (const sx of [-0.95, 0.95]) mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.6, 8), M(0x8a8a8a, { metalness: 0.6, roughness: 0.4 }), sx, 1.3, -0.05, g);
+  const face = new THREE.MeshStandardMaterial({ map: textTex([l1, l2], 640, 300, '#0b6a2c', '#ffffff', [l1.length > 7 ? 92 : 110, 50]), roughness: 0.5 });
+  mesh(new THREE.BoxGeometry(2.3, 1.08, 0.07), [M(0xdddddd), M(0xdddddd), M(0xdddddd), M(0xdddddd), face, M(0xcccccc)], 0, 2.25, 0, g);
+  mesh(new THREE.BoxGeometry(2.4, 1.18, 0.05), M(0xffffff), 0, 2.25, -0.04, g); return g;
+}
+function hut(x, z, rot, wall = 0xd89a62) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = rot; world.add(g);
+  mesh(new THREE.BoxGeometry(3, 2.2, 3), M(wall), 0, 1.1, 0, g);
+  mesh(new THREE.BoxGeometry(3.02, 0.35, 3.02), M(0xf4ead8), 0, 0.17, 0, g);
+  const r = mesh(new THREE.ConeGeometry(2.8, 1.8, 4), M(0xa8562e, { flatShading: true }), 0, 3.1, 0, g); r.rotation.y = Math.PI / 4;
+  mesh(new THREE.BoxGeometry(0.9, 1.5, 0.1), M(0x5a3315), 0, 0.75, 1.52, g);
+  mesh(new THREE.BoxGeometry(0.55, 0.5, 0.06), M(0x2a3a4a), 0.95, 1.4, 1.52, g); return g;
+}
+function tree(x, z, s = 1, col = 0x2f7a3a) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); world.add(g);
+  mesh(new THREE.CylinderGeometry(0.18, 0.26, 2, 8), M(0x5b3a1e), 0, 1, 0, g);
+  mesh(new THREE.IcosahedronGeometry(1.3, 1), M(col, { flatShading: true }), 0, 2.7, 0, g);
+  mesh(new THREE.IcosahedronGeometry(0.9, 1), M(0x3a8a44, { flatShading: true }), 0.5, 3.4, 0.2, g); return g;
+}
+function palm(x, z, s = 1) { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); world.add(g);
+  const tr = mesh(new THREE.CylinderGeometry(0.1, 0.16, 4.2, 8), M(0x8a6a44), 0, 2.1, 0, g); tr.rotation.z = 0.08;
+  for (let i = 0; i < 7; i++) { const f = new THREE.Group(); f.position.set(0.17, 4.2, 0); f.rotation.y = i * 0.9; g.add(f);
+    const lf = mesh(new THREE.BoxGeometry(1.7, 0.04, 0.32), M(0x3f8a3a), 0.8, -0.25, 0, f); lf.rotation.z = -0.42; } }
+for (let i = 0; i < 12; i++) {
+  const z = 26 - i * 8.5; if (Math.abs(z - HOUSE_Z0) < 7) continue;
+  if (i % 2 === 0) { hut(-6.2, z, Math.PI / 2, i % 4 ? 0xd89a62 : 0xe4b07a); tree(6.2, z + 2, 1.1); }
+  else { hut(6.6, z, -Math.PI / 2, 0xdca070); palm(-5.6, z + 3, 0.95); }
+  if (i % 3 === 0) palm(i % 2 ? -10 : 10.5, z - 3, 1.2); else tree(i % 2 ? -11 : 11.5, z - 3, 1.3);
+}
+// ---------- CUSTOMER HOUSE at (5.8, HOUSE_Z0), door facing -x, with courtyard ----------
+const house = new THREE.Group(); house.position.set(8.0, 0, HOUSE_Z0); house.rotation.y = -Math.PI / 2; world.add(house);
+mesh(new THREE.BoxGeometry(5, 2.8, 3.6), M(0xf6e2bc), 0, 1.4, 0, house);
+mesh(new THREE.BoxGeometry(5.02, 0.4, 3.62), M(0x9a4a2a), 0, 0.2, 0, house);
+mesh(new THREE.BoxGeometry(5.6, 0.18, 4.2), M(0xb0602e), 0, 2.9, 0.15, house);
+const roofH = mesh(new THREE.ConeGeometry(3.6, 1.3, 4), M(0xb0602e, { flatShading: true }), 0, 3.6, 0, house); roofH.rotation.y = Math.PI / 4; roofH.scale.set(1.0, 1, 0.72);
+mesh(new THREE.BoxGeometry(1.1, 2.0, 0.12), M(0x2a6a5a), 0, 1.0, 1.82, house);
+for (const sx of [-1.7, 1.7]) { mesh(new THREE.BoxGeometry(0.9, 0.7, 0.1), M(0x2a3a4a), sx, 1.6, 1.82, house); mesh(new THREE.BoxGeometry(1.0, 0.08, 0.16), M(0x2a6a5a), sx, 1.98, 1.86, house); }
+for (const sx of [-2.3, 2.3]) mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.8, 10), M(0xf0f0e8), sx, 1.4, 2.05, house);
+mesh(new THREE.BoxGeometry(2.2, 0.15, 1.3), M(0xc8b8a0), 0, 0.075, 2.4, house);
+// low courtyard wall with gate gap
+const wallM = M(0xe8d2a8);
+for (const [x, z, w, d] of [[4.05, HOUSE_Z0 + 3.2, 2.9, 0.18], [4.05, HOUSE_Z0 - 3.2, 2.9, 0.18], [2.6, HOUSE_Z0 + 2.1, 0.18, 2.4], [2.6, HOUSE_Z0 - 2.1, 0.18, 2.4]])
+  mesh(new THREE.BoxGeometry(w, 0.75, d), wallM, x, 0.375, z, world);
+// tulasi pedestal + flower pots in courtyard
+{ const tp = new THREE.Group(); tp.position.set(4.3, 0, HOUSE_Z0 - 1.9); world.add(tp);
+  mesh(new THREE.BoxGeometry(0.6, 0.9, 0.6), M(0xf2f2ea), 0, 0.45, 0, tp); mesh(new THREE.BoxGeometry(0.7, 0.1, 0.7), M(0xc0503a), 0, 0.92, 0, tp);
+  for (let i = 0; i < 6; i++) mesh(new THREE.IcosahedronGeometry(0.16, 0), M(0x2f8a3a, { flatShading: true }), Math.cos(i) * 0.12, 1.1 + (i % 3) * 0.12, Math.sin(i) * 0.12, tp); }
+for (let i = 0; i < 4; i++) { const px = 3.2 + i * 0.7, pz = HOUSE_Z0 + 2.75; mesh(new THREE.CylinderGeometry(0.16, 0.11, 0.3, 10), M(0xb8603a), px, 0.15, pz, world);
+  mesh(new THREE.IcosahedronGeometry(0.2, 0), M(0x3a8a3a, { flatShading: true }), px, 0.42, pz, world);
+  for (let k = 0; k < 3; k++) mesh(new THREE.SphereGeometry(0.06, 8, 6), M([0xff6a20, 0xffd640, 0xe02a5a][(i + k) % 3]), px + Math.cos(k * 2) * 0.12, 0.55, pz + Math.sin(k * 2) * 0.12, world); }
+tree(6.0, HOUSE_Z0 + 5.0, 1.25, 0x2a6a30);
+// rangoli at gate
+{ const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  [['#ffffff', 120], ['#e02a5a', 96], ['#ffffff', 74], ['#ffb020', 52], ['#ffffff', 26]].forEach(([col, r]) => { g.fillStyle = col; g.beginPath(); for (let i = 0; i <= 16; i++) { const a = i * Math.PI / 8, q = i % 2 ? r * 0.8 : r; i ? g.lineTo(128 + Math.cos(a) * q, 128 + Math.sin(a) * q) : g.moveTo(128 + Math.cos(a) * q, 128 + Math.sin(a) * q); } g.fill(); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const rg = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.3), new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.9 })); rg.rotation.x = -Math.PI / 2; rg.position.set(3.4, 0.02, HOUSE_Z0 + 0.0); world.add(rg); }
+// road signs
+roadSign(-2.6, HOUSE_Z0 + 11, 0.35, 'MALKANGIRI', 'ମାଲକାନଗିରି');
+roadSign(-2.6, HOUSE_Z0 + 24, 0.3, 'MALKANGIRI', 'ମାଲକାନଗିରି');
+
+// ---------- CHARACTERS ----------
+const rider = makeMan(tex); world.add(rider);
+const bike = makeBike(tex); world.add(bike);
+const cust = makeMan(tex, { shirt: 0xd8402a, shirtD: 0xb8301a, helmet: false, logos: false, moustache: false, female: true, saree: 0xe0802a, pallu: 0x7a1a4a, skin: 0xa86e46 });
+cust.scale.setScalar(0.95); world.add(cust);
+// handheld phone for the customer
+const hPhone = new THREE.Group(); world.add(hPhone);
+mesh(new RoundedBoxGeometry(0.085, 0.16, 0.012, 2, 0.008), M(0x151515, { roughness: 0.3 }), 0, 0, 0, hPhone);
+mesh(new THREE.PlaneGeometry(0.075, 0.145), new THREE.MeshBasicMaterial({ color: 0x1aa04a }), 0, 0, 0.0065, hPhone);
+// delivery bag: green box with logo + vegetables on top
+function makeVegBag() {
+  const g = new THREE.Group(); const G = M(0x0a6a2c, { roughness: 0.5 }), WB = M(0xffffff, { roughness: 0.4 });
+  mesh(new RoundedBoxGeometry(0.42, 0.26, 0.32, 2, 0.02), [G, G, G, G, new THREE.MeshStandardMaterial({ map: tex.jv }), new THREE.MeshStandardMaterial({ map: tex.jv })], 0, -0.17, 0, g);
+  mesh(new THREE.BoxGeometry(0.43, 0.03, 0.33), WB, 0, -0.05, 0, g);
+  [[0xd8301a, -0.11, 0.06], [0xd8301a, 0.0, -0.07], [0xffa020, 0.1, 0.05], [0x8a4a8a, -0.04, 0.08], [0x6a3a20, 0.13, -0.08]].forEach(([c, x, z]) => mesh(new THREE.SphereGeometry(0.055, 10, 8), M(c, { roughness: 0.4 }), x, -0.01, z, g));
+  for (let i = 0; i < 4; i++) { const lf = mesh(new THREE.ConeGeometry(0.03, 0.18, 6), M(0x3aa03a), -0.14 + i * 0.05, 0.06, -0.06, g); lf.rotation.z = (i - 1.5) * 0.25; }
+  return g;
+}
+const bag = makeVegBag(); world.add(bag);
+const handPos = (man, side) => { const v = new THREE.Vector3(); man.userData.J.arm[side].hand.getWorldPosition(v); return v; };
+const confetti = [];
+for (let i = 0; i < 70; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.08, 0.045), new THREE.MeshBasicMaterial({ color: [0xffd640, 0x0a9a2a, 0xffffff, 0xf2c060, 0x2a8a4a][i % 5], side: THREE.DoubleSide }));
+  m.userData = { a: i * 2.399, sp: 1.2 + (i * 37 % 30) / 15, up: 2.5 + (i * 53 % 40) / 10, r: i * 0.7 }; world.add(m); confetti.push(m); }
+// ================= STUDIO (phone + logo) =================
+const studio = new THREE.Scene();
+{ const c = document.createElement('canvas'); c.width = 540; c.height = 960; const g = c.getContext('2d');
+  const gr = g.createRadialGradient(270, 330, 40, 270, 480, 620); gr.addColorStop(0, '#11743a'); gr.addColorStop(0.45, '#06401f'); gr.addColorStop(1, '#011208');
+  g.fillStyle = gr; g.fillRect(0, 0, 540, 960);
+  for (let i = 0; i < 26; i++) { const x = (i * 197) % 540, y = (i * 331) % 960, r = 6 + (i * 13) % 26; const bg = g.createRadialGradient(x, y, 0, x, y, r);
+    bg.addColorStop(0, 'rgba(255,215,120,0.28)'); bg.addColorStop(1, 'rgba(255,215,120,0)'); g.fillStyle = bg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  const sw = g.createLinearGradient(0, 0, 540, 960); sw.addColorStop(0.35, 'rgba(255,255,255,0)'); sw.addColorStop(0.5, 'rgba(255,240,200,0.07)'); sw.addColorStop(0.65, 'rgba(255,255,255,0)');
+  g.fillStyle = sw; g.fillRect(0, 0, 540, 960);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; studio.background = t; }
+const stage = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.3, 0.12, 64), new THREE.MeshStandardMaterial({ color: 0x0a3a1a, roughness: 0.15, metalness: 0.4 })); studio.add(stage);
+const stageRim = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.035, 12, 96), new THREE.MeshStandardMaterial({ color: 0xd8a93a, roughness: 0.25, metalness: 0.9 })); stageRim.rotation.x = Math.PI / 2; studio.add(stageRim);
+const goldL = new THREE.PointLight(0xffd890, 18, 12); goldL.position.set(-2.5, 3, 3); studio.add(goldL);
+studio.add(new THREE.HemisphereLight(0xffffff, 0x224422, 1.5));
+const key = new THREE.DirectionalLight(0xffffff, 2.2); key.position.set(4, 6, 8); studio.add(key);
+const screenC = document.createElement('canvas'); screenC.width = 540; screenC.height = 1100;
+const screenT = new THREE.CanvasTexture(screenC); screenT.colorSpace = THREE.SRGBColorSpace;
+const phone = new THREE.Group(); studio.add(phone);
+mesh(new RoundedBoxGeometry(2.3, 4.6, 0.25, 4, 0.22), M(0x1b1b1b, { roughness: 0.25, metalness: 0.3 }), 0, 0, 0, phone);
+mesh(new THREE.PlaneGeometry(2.1, 4.3), new THREE.MeshBasicMaterial({ map: screenT, toneMapped: false }), 0, 0, 0.13, phone);
+const card = new THREE.Group(); studio.add(card);
+mesh(new RoundedBoxGeometry(3.4, 3.4, 0.3, 4, 0.25), M(0xd8a93a, { roughness: 0.2, metalness: 0.85 }), 0, 0, 0, card);
+mesh(new THREE.PlaneGeometry(3.1, 3.1), new THREE.MeshBasicMaterial({ map: tex.logo, toneMapped: false }), 0, 0, 0.16, card);
+const studioMan = makeMan(tex); studio.add(studioMan);
+// gold sparkles orbiting in studio
+const spark = []; for (let i = 0; i < 40; i++) { const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.045), new THREE.MeshBasicMaterial({ color: i % 3 ? 0xffd77a : 0xffffff })); studio.add(m); spark.push(m); }
+const cam = new THREE.PerspectiveCamera(42, W / H, 0.05, 300);
+
+// ================= 2D UI helpers =================
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function caption(s, a, y = 260, size = 66, color = '#ffd640') {
+  if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const w = ctx.measureText(s).width + 90; ctx.fillStyle = 'rgba(0,0,0,0.62)'; rr(W / 2 - w / 2, y - size * 0.95, w, size * 1.9, 32); ctx.fill();
+  ctx.fillStyle = color; ctx.fillText(s, W / 2, y + 4); ctx.restore();
+}
+function watermark() { ctx.save(); ctx.fillStyle = '#fff'; rr(W - 196, 44, 156, 156, 26); ctx.fill(); ctx.drawImage(logoImg, W - 190, 50, 144, 144); ctx.restore(); }
+function uiCard(x, y, w, h, a, sc = 1) { ctx.save(); ctx.globalAlpha = a; ctx.translate(x + w / 2, y + h / 2); ctx.scale(sc, sc); ctx.translate(-w / 2, -h / 2);
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 10; ctx.fillStyle = '#fff'; rr(0, 0, w, h, 36); ctx.fill(); ctx.shadowColor = 'transparent'; }
+function txt(s, x, y, size, color, align = 'left') { ctx.font = `${size}px PB, PO`; ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(s, x, y); }
+function tick(cx, cy, r) { r = Math.max(0.01, r); ctx.fillStyle = '#0a9a2a'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = r * 0.22; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(cx - r * 0.45, cy); ctx.lineTo(cx - r * 0.1, cy + r * 0.38); ctx.lineTo(cx + r * 0.5, cy - r * 0.35); ctx.stroke(); }
+
+
+// ================= PHONE SCREENS (3 steps) =================
+const F = (n) => `${n}px PB, PO`;
+function hdr(c, sub) { c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 150); c.drawImage(jvC, 25, 30, 90, 90);
+  c.fillStyle = '#fff'; c.font = F(44); c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('Grahak Seva', 135, 62); c.font = F(26); c.fillStyle = '#ffd640'; c.fillText(sub, 137, 112); }
+function tapFx(c, x, y, k) { if (k <= 0 || k >= 1) return; c.save(); c.globalAlpha = 0.45 * (1 - k); c.fillStyle = '#0a9a2a'; c.beginPath(); c.arc(x, y, 20 + 70 * k, 0, 7); c.fill(); c.restore(); }
+function cTick(c, x, y, r) { c.fillStyle = '#0a9a2a'; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = r * 0.22; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(x - r * 0.45, y); c.lineTo(x - r * 0.1, y + r * 0.38); c.lineTo(x + r * 0.5, y - r * 0.35); c.stroke(); }
+const CATS = [['ପରିବା', '#e3f3dc', '#3a9a3a'], ['ଫଳ', '#fde9d6', '#f08a20'], ['କିରାଣା', '#fff3cc', '#c9962e'], ['ଚିକେନ୍', '#fde3e0', '#d0402a'],
+  ['କ୍ଷୀର', '#e6f0fb', '#4a8ad0'], ['ବେକେରୀ', '#f6e8d8', '#a0602a'], ['ଔଷଧ', '#e8f6f4', '#1a9a8a'], ['ପାର୍ସଲ୍', '#efe6f6', '#7a4aa0']];
+const PICK = ['ଆଳୁ', 'ପିଆଜ', 'ଟମାଟୋ', 'କ୍ଷୀର'];
+function drawStep(step, ls) {
+  const c = screenC.getContext('2d'); c.fillStyle = '#fafaf8'; c.fillRect(0, 0, 540, 1100); c.textBaseline = 'middle';
+  if (step === 0) { // download page (generic store page, no store logos)
+    c.fillStyle = '#eef2ee'; c.fillRect(0, 0, 540, 140); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(30, 40, 480, 64, 32); c.fill();
+    c.fillStyle = '#6a7a70'; c.font = F(30); c.textAlign = 'left'; c.fillText('Grahak Seva', 80, 73);
+    c.strokeStyle = '#6a7a70'; c.lineWidth = 4; c.beginPath(); c.arc(470, 70, 13, 0, 7); c.stroke(); c.beginPath(); c.moveTo(479, 80); c.lineTo(489, 90); c.stroke();
+    c.save(); c.beginPath(); c.roundRect(40, 190, 170, 170, 36); c.clip(); c.drawImage(logoImg, 40, 190, 170, 170); c.restore();
+    c.fillStyle = '#14281e'; c.font = F(44); c.fillText('Grahak Seva', 235, 240); c.fillStyle = '#5a6a60'; c.font = F(28); c.fillText('Home Delivery', 237, 292);
+    c.fillStyle = '#0a7a2a'; c.font = F(26); c.fillText('ମାଲକାନଗିରି  •  ସୁକମା', 237, 338);
+    [['ଗୁଗଲ୍ ପ୍ଲେ', 'Android', 40], ['ଆପ୍ ଷ୍ଟୋର', 'iPhone', 280]].forEach(([a, b, x]) => { c.fillStyle = '#fff'; c.strokeStyle = '#cfdccf'; c.lineWidth = 3; c.beginPath(); c.roundRect(x, 400, 220, 110, 22); c.fill(); c.stroke();
+      c.fillStyle = '#14281e'; c.font = F(32); c.textAlign = 'center'; c.fillText(a, x + 110, 440); c.fillStyle = '#6a7a70'; c.font = F(24); c.fillText(b, x + 110, 482); c.textAlign = 'left'; });
+    const pr = clamp((ls - 1.7) / 1.4), press = ls > 1.45 && ls < 1.7 ? 0.95 : 1;
+    c.save(); c.translate(270, 610); c.scale(press, press);
+    if (ls < 1.7) { c.fillStyle = '#0a8a2a'; c.beginPath(); c.roundRect(-230, -50, 460, 100, 50); c.fill(); c.fillStyle = '#fff'; c.font = F(42); c.textAlign = 'center'; c.fillText('ଡାଉନଲୋଡ୍', 0, 4); }
+    else if (pr < 1) { c.fillStyle = '#dfe9df'; c.beginPath(); c.roundRect(-230, -16, 460, 32, 16); c.fill(); c.fillStyle = '#0a9a2a'; c.beginPath(); c.roundRect(-230, -16, Math.max(32, 460 * pr), 32, 16); c.fill();
+      c.fillStyle = '#14281e'; c.font = F(30); c.textAlign = 'center'; c.fillText('ଇନଷ୍ଟଲ୍ ହେଉଛି...  ' + Math.round(pr * 100) + '%', 0, 70); }
+    else { c.fillStyle = '#0a8a2a'; c.beginPath(); c.roundRect(-230, -50, 460, 100, 50); c.fill(); c.fillStyle = '#fff'; c.font = F(42); c.textAlign = 'center'; c.fillText('ଖୋଲନ୍ତୁ', 0, 4); }
+    c.restore(); c.textAlign = 'left'; tapFx(c, 270, 610, (ls - 1.45) / 0.5); tapFx(c, 270, 610, (ls - 3.5) / 0.5);
+    c.fillStyle = '#14281e'; c.font = F(30); c.fillText('ଘରେ ବସି ଅର୍ଡର:', 40, 760);
+    ['ପରିବା, ଫଳ, କିରାଣା', 'ଚିକେନ୍, କ୍ଷୀର, ବେକେରୀ', 'ଔଷଧ, ପାର୍ସଲ୍'].forEach((l, i) => { c.fillStyle = '#0a9a2a'; c.beginPath(); c.arc(56, 820 + i * 60, 9, 0, 7); c.fill(); c.fillStyle = '#3a4a40'; c.font = F(28); c.fillText(l, 80, 820 + i * 60); });
+  } else if (step === 1) { // choose items
+    hdr(c, 'କ\'ଣ ଦରକାର?  •  ମାଲକାନଗିରି');
+    CATS.forEach(([n, bg, ic], i) => { const x = 22 + (i % 4) * 126, y = 175 + Math.floor(i / 4) * 160, on = i === 0 && ls > 1.0;
+      c.fillStyle = on ? '#c8ecc0' : bg; c.beginPath(); c.roundRect(x, y, 116, 145, 20); c.fill(); if (on) { c.strokeStyle = '#0a9a2a'; c.lineWidth = 5; c.stroke(); }
+      c.fillStyle = ic; c.beginPath(); c.arc(x + 58, y + 52, 30, 0, 7); c.fill(); c.fillStyle = 'rgba(255,255,255,0.6)'; c.beginPath(); c.arc(x + 48, y + 42, 9, 0, 7); c.fill();
+      c.fillStyle = '#14281e'; c.font = F(24); c.textAlign = 'center'; c.fillText(n, x + 58, y + 118); c.textAlign = 'left'; });
+    tapFx(c, 80, 230, (ls - 0.9) / 0.5);
+    let n = 0;
+    PICK.forEach((it, i) => { const y = 520 + i * 108, st = 1.4 + i * 0.55, a = clamp((ls - 1.2 - i * 0.15) / 0.3); if (a <= 0) return; c.globalAlpha = a;
+      c.fillStyle = '#fff'; c.strokeStyle = '#e2e8e2'; c.lineWidth = 2; c.beginPath(); c.roundRect(25, y, 490, 92, 20); c.fill(); c.stroke();
+      c.fillStyle = ['#c9a060', '#a05a8a', '#d8301a', '#dde8f4'][i]; c.beginPath(); c.arc(78, y + 46, 28, 0, 7); c.fill();
+      c.fillStyle = '#14281e'; c.font = F(34); c.fillText(it, 125, y + 48);
+      const on = ls > st; if (on) n++;
+      if (on) cTick(c, 455, y + 46, 30); else { c.fillStyle = '#0a8a2a'; c.beginPath(); c.roundRect(410, y + 18, 90, 56, 28); c.fill(); c.fillStyle = '#fff'; c.font = F(40); c.textAlign = 'center'; c.fillText('+', 455, y + 46); c.textAlign = 'left'; }
+      tapFx(c, 455, y + 46, (ls - st + 0.1) / 0.45); c.globalAlpha = 1; });
+    c.fillStyle = '#0a5a24'; c.beginPath(); c.roundRect(25, 975, 490, 96, 26); c.fill();
+    c.fillStyle = '#fff'; c.font = F(32); c.fillText('ଟୋକେଇ', 60, 1024); c.fillStyle = '#ffd640'; c.beginPath(); c.arc(465, 1023, 30, 0, 7); c.fill();
+    c.fillStyle = '#062a14'; c.font = F(34); c.textAlign = 'center'; c.fillText(String(n), 465, 1025); c.textAlign = 'left';
+  } else { // place order
+    hdr(c, 'ଟୋକେଇ  •  ମାଲକାନଗିରି');
+    PICK.forEach((it, i) => { const y = 180 + i * 84; c.fillStyle = '#fff'; c.strokeStyle = '#e2e8e2'; c.lineWidth = 2; c.beginPath(); c.roundRect(25, y, 490, 70, 18); c.fill(); c.stroke();
+      c.fillStyle = '#14281e'; c.font = F(32); c.fillText(it, 60, y + 37); cTick(c, 470, y + 35, 22); });
+    c.fillStyle = '#eaf6ea'; c.strokeStyle = '#0a9a2a'; c.lineWidth = 4; c.beginPath(); c.roundRect(25, 540, 490, 110, 22); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(75, 595, 20, 0, 7); c.fill(); c.strokeStyle = '#0a9a2a'; c.stroke(); c.fillStyle = '#0a9a2a'; c.beginPath(); c.arc(75, 595, 11, 0, 7); c.fill();
+    c.fillStyle = '#14281e'; c.font = F(32); c.fillText('କ୍ୟାଶ୍ ଅନ୍ ଡେଲିଭରି', 115, 597);
+    const press = ls > 1.35 && ls < 1.6 ? 0.94 : 1; c.save(); c.translate(270, 760); c.scale(press, press); c.fillStyle = '#ff8a00'; c.beginPath(); c.roundRect(-220, -55, 440, 110, 55); c.fill();
+    c.fillStyle = '#fff'; c.font = F(42); c.textAlign = 'center'; c.fillText('ଅର୍ଡର କରନ୍ତୁ', 0, 4); c.textAlign = 'left'; c.restore(); tapFx(c, 270, 760, (ls - 1.35) / 0.5);
+    if (ls > 1.75) { const a = ease((ls - 1.75) / 0.3); c.globalAlpha = a * 0.97; c.fillStyle = '#007000'; c.fillRect(0, 0, 540, 1100); c.globalAlpha = a;
+      const r = 100 * back((ls - 1.75) / 0.5); if (r > 1) { c.fillStyle = '#fff'; c.beginPath(); c.arc(270, 300, r, 0, 7); c.fill(); c.strokeStyle = '#008c00'; c.lineWidth = r * 0.18; c.lineCap = 'round';
+        c.beginPath(); c.moveTo(270 - r * 0.45, 300); c.lineTo(270 - r * 0.1, 300 + r * 0.38); c.lineTo(270 + r * 0.5, 300 - r * 0.35); c.stroke(); }
+      c.fillStyle = '#fff'; c.font = F(54); c.textAlign = 'center'; c.fillText('ଅର୍ଡର ହୋଇଗଲା!', 270, 490);
+      c.fillStyle = '#ffd640'; c.font = F(36); c.fillText('ଡେଲିଭରି କୋଡ୍', 270, 650); c.font = F(90); c.fillText('6 1 4 8', 270, 760);
+      c.fillStyle = '#fff'; c.font = F(28); c.fillText('ଡେଲିଭରି ବେଳେ ଏହି କୋଡ୍ କୁହନ୍ତୁ', 270, 870); c.fillText('କ୍ୟାଶ୍ ଅନ୍ ଡେଲିଭରି', 270, 925); c.textAlign = 'left'; c.globalAlpha = 1; }
+  }
+  screenT.needsUpdate = true;
+}
+
+// ================= TIMELINE =================
+const SC = [8.2, 21.8, 31.4, 35.4, 40.0];
+const STEP = (SC[1] - SC[0]) / 3;
+window.DURATION = 40.0;
+const HOUSE_Z = HOUSE_Z0;
+function bikeAt(x, z, rot, wheelT) { bike.position.set(x, 0, z); bike.rotation.set(0, rot, 0); for (const w of bike.userData.wheels) w.rotation.x = wheelT * 16; }
+function riderOnBike(t) { rider.position.copy(bike.position); rider.rotation.copy(bike.rotation); rider.translateY(0.86); rider.translateZ(-0.2); poseRide(rider, t); }
+function place(man, x, z, rot) { man.position.set(x, 0, z); man.rotation.set(0, rot, 0); }
+function setCam(p, t) { cam.position.set(...p); cam.lookAt(...t); }
+function wave(man, side, s, k) { const J = man.userData.J; J.arm[side].sh.rotation.set(0, 0, side * lerp(0.12, 2.5, k)); J.arm[side].el.rotation.set(0, 0, side * (0.35 + 0.35 * Math.sin(s * 6) * k)); }
+function phoneInHand(on) { hPhone.visible = on; if (!on) return; cust.updateMatrixWorld(true); const p = handPos(cust, 1); hPhone.position.set(p.x - 0.03, p.y + 0.09, p.z); hPhone.rotation.set(-0.3, cust.rotation.y + Math.PI + 0.5, 0); }
+const CAMK = [[[-0.8, 0.2, 10.6], [0.0, -0.05, 0]], [[0.4, 0.35, 9.6], [0.1, -0.05, 0]], [[1.5, 0.1, 9.8], [0.0, 0.0, 0]], [[0.2, 0.45, 10.4], [-0.05, -0.05, 0]]];
+
+window.renderAt = function (t) {
+  let scene = world; confetti.forEach(c => c.visible = false); bag.visible = false; hPhone.visible = false;
+  studioMan.visible = false; phone.visible = false; card.visible = false; stage.visible = stageRim.visible = false; spark.forEach(m => m.visible = false);
+  poseStand(cust, t); cust.visible = true; place(cust, 3.5, HOUSE_Z + 0.25, -Math.PI / 2);
+  let s;
+  if (t < SC[0]) { // 1. high drone over the lane -> swoops down to the courtyard; partner rides up and stops at her gate
+    s = t; sunAt(1.5, HOUSE_Z + 4);
+    const zb = lerp(HOUSE_Z + 26, HOUSE_Z + 0.9, ease((s - 0.2) / 3.6));
+    bikeAt(1.25, zb, Math.PI, Math.min(s, 3.6) * 0.75); riderOnBike(s);
+    if (s > 4.2) { const J = rider.userData.J; J.head.rotation.y = -0.9 * ease((s - 4.2) / 0.5); }
+    if (s > 6.3) { wave(rider, 1, s, ease((s - 6.3) / 0.4)); }
+    place(cust, 3.5, HOUSE_Z + 0.25, -Math.PI / 2 + 0.25 * ease((s - 3.6) / 0.6));
+    if (s > 2.6) { poseHold(cust, 1, lerp(0.2, 1.0, ease((s - 2.6) / 0.5)), lerp(0.2, 1.4, ease((s - 2.6) / 0.5))); phoneInHand(true); }
+    if (s < 4.6) { const k = inout(s / 4.6);
+      setCam([lerp(-7, -1.8, k), lerp(15, 1.75, k), lerp(HOUSE_Z + 28, HOUSE_Z + 5.4, k)], [lerp(0.5, 2.4, k), lerp(0, 1.2, k), lerp(HOUSE_Z + 10, HOUSE_Z + 0.4, k)]); }
+    else { const k = inout((s - 4.6) / 3.6); setCam([lerp(-1.8, -0.7, k), lerp(1.75, 1.6, k), lerp(HOUSE_Z + 5.4, HOUSE_Z + 4.0, k)], [lerp(2.4, 2.5, k), 1.2, HOUSE_Z + 0.4]); }
+  } else if (t < SC[1]) { // 2. STUDIO: partner + giant phone, 3 steps with a flip between each
+    scene = studio; s = t - SC[0]; phone.visible = true; studioMan.visible = true; stage.visible = stageRim.visible = true;
+    stage.position.set(-1.25, -1.9, 0.4); stageRim.position.set(-1.25, -1.84, 0.4);
+    spark.forEach((m, i) => { m.visible = true; const a = i * 0.7 + s * 0.5; m.position.set(Math.cos(a) * (2.6 + (i % 3) * 0.4), -2 + ((i * 0.37 + s * 0.3) % 4.6), Math.sin(a) * 1.2 - 1.5); m.rotation.set(s * 2 + i, s * 3, 0); });
+    const step = Math.min(2, Math.floor(s / STEP)), ls = s - step * STEP;
+    let spin = 0; for (let k = 1; k < 3; k++) spin += Math.PI * 2 * inout((s - (k * STEP - 0.35)) / 0.7);
+    const kin = back(s / 0.9);
+    phone.scale.setScalar(0.78); phone.position.set(lerp(6, 1.05, kin), -0.05 + 0.05 * Math.sin(s * 1.3), 0); phone.rotation.set(0.03 * Math.sin(s), lerp(-Math.PI, -0.12, ease(s / 1.0)) + spin + 0.05 * Math.sin(s * 0.9), 0);
+    const near = (s % STEP) > STEP - 0.35 ? Math.min(2, step + 1) : step; // swap screen while phone faces away
+    drawStep(near, near === step ? ls : 0);
+    studioMan.scale.setScalar(1.3); studioMan.position.set(-1.25, -1.85, 0.4); studioMan.rotation.set(0, 0.4, 0); poseStand(studioMan, s);
+    const J = studioMan.userData.J; const pk = ease((s - 0.6) / 0.5);
+    J.arm[1].sh.rotation.set(-0.5 * pk, 0, lerp(0.12, 1.25, pk) + 0.06 * Math.sin(s * 3)); J.arm[1].el.rotation.set(-0.15, 0, 0);
+    J.head.rotation.set(0, 0.25 * pk, 0);
+    const seg = Math.min(2, Math.floor(s / STEP)), q = inout((s - seg * STEP) / STEP);
+    const A = CAMK[seg], B = CAMK[seg + 1]; setCam(A[0].map((v, i) => lerp(v, B[0][i], q)), A[1].map((v, i) => lerp(v, B[1][i], q)));
+  } else if (t < SC[2]) { // 3. DELIVERY: low front tracking shot past the sign, then arrival, code + handover
+    s = t - SC[1]; sunAt(1.5, HOUSE_Z + 2);
+    if (s < 3.4) { const z = lerp(HOUSE_Z + 32, HOUSE_Z + 5, s / 3.4); bikeAt(1.25, z, Math.PI, s); riderOnBike(s);
+      bike.updateMatrixWorld(true); bag.visible = true; bag.position.set(bike.position.x, 1.02, z + 0.62); bag.rotation.set(0, 0, 0); bag.scale.setScalar(0.001);
+      setCam([lerp(0.2, 2.6, s / 3.4), lerp(0.55, 0.9, s / 3.4), z - lerp(3.6, 4.4, s / 3.4)], [1.25, 1.05, z + 0.4]); }
+    else {
+      const zb = lerp(HOUSE_Z + 5, HOUSE_Z + 0.9, ease((s - 3.4) / 1.1)); bikeAt(1.25, zb, Math.PI, 3.4 + Math.min(s - 3.4, 1.1) * 0.4);
+      bag.scale.setScalar(1);
+      if (s < 4.6) { riderOnBike(s); }
+      else if (s < 6.0) { const q = inout((s - 4.6) / 1.4); place(rider, lerp(1.9, 2.75, q), lerp(HOUSE_Z + 0.9, HOUSE_Z + 0.25, q), lerp(2.3, Math.PI / 2, ease(q * 1.5))); poseWalk(rider, s * 9, true);
+        rider.updateMatrixWorld(true); bag.visible = true; bag.position.copy(handPos(rider, 1)); bag.rotation.set(0, Math.PI / 2, 0); }
+      else {
+        place(rider, 2.75, HOUSE_Z + 0.25, Math.PI / 2); poseStand(rider, s); place(cust, 3.5, HOUSE_Z + 0.25, -Math.PI / 2);
+        const giveK = ease((s - 8.4) / 0.5);
+        poseHold(rider, 1, s > 8.4 ? lerp(0.35, 1.0, giveK) : 0.35, s > 8.4 ? lerp(0.9, 0.4, giveK) : 0.9);
+        if (s < 8.4) { poseHold(cust, 1, 1.0, 1.4); phoneInHand(true); }
+        else { poseHold(cust, -1, 0.9, 0.5); poseHold(cust, 1, 0.9, 0.5); }
+        if (s > 9.0) wave(rider, -1, s, ease((s - 9.0) / 0.3));
+        rider.updateMatrixWorld(true); cust.updateMatrixWorld(true); bag.visible = true; bag.rotation.set(0, Math.PI / 2, 0);
+        if (s < 8.9) bag.position.copy(handPos(rider, 1)); else { const a = handPos(cust, -1), b = handPos(cust, 1); bag.position.set((a.x + b.x) / 2, (a.y + b.y) / 2 + 0.1, (a.z + b.z) / 2); }
+        if (s > 8.9) { const c = s - 8.9; confetti.forEach(m => { const d = m.userData; m.visible = true;
+          m.position.set(3.1 + Math.cos(d.a) * d.sp * c * 0.5, 2.3 + d.up * c - 4.9 * c * c * 0.3, HOUSE_Z + 0.25 + Math.sin(d.a) * d.sp * c * 0.5); m.rotation.set(d.r + c * 6, d.r * 2 + c * 4, 0); }); }
+      }
+      if (s < 6.0) { const k = inout((s - 3.4) / 2.6); setCam([lerp(5.0, 4.8, k), lerp(1.75, 1.7, k), lerp(HOUSE_Z - 2.4, HOUSE_Z - 1.9, k)], [lerp(1.4, 2.4, k), 1.15, lerp(HOUSE_Z + 3, HOUSE_Z + 0.6, k)]); }
+      else { const k = inout((s - 6.0) / 3.4), ang = lerp(-0.75, 0.15, k), r = lerp(3.4, 4.3, k);
+        setCam([3.1 + Math.sin(ang) * r, lerp(1.5, 2.9, k), HOUSE_Z + 0.25 + Math.cos(ang) * r], [3.1, lerp(1.25, 1.35, k), HOUSE_Z + 0.25]); }
+    }
+  } else if (t < SC[3]) { // 4. SUBSCRIBE moment
+    scene = studio; s = t - SC[2]; studioMan.visible = true; stage.visible = stageRim.visible = true;
+    stage.position.set(0.6, -1.0, 0.6); stageRim.position.set(0.6, -0.94, 0.6);
+    studioMan.scale.setScalar(1.6); studioMan.position.set(0.6, -0.95, 0.6); studioMan.rotation.set(0, -0.3, 0); poseStand(studioMan, s);
+    const J = studioMan.userData.J; const k = ease((s - 0.3) / 0.5);
+    J.arm[-1].sh.rotation.set(-0.35 * k, 0, lerp(-0.12, -2.35, k)); J.arm[-1].el.rotation.set(0, 0, 0.05 * Math.sin(s * 5));
+    J.head.rotation.set(-0.12 * k, -0.15 * k, 0);
+    setCam([lerp(0.6, 0, ease(s / 4)), lerp(0.8, 1.2, ease(s / 4)), lerp(11.4, 10.4, ease(s / 4))], [0, 1.2, 0]);
+  } else { // 5. CTA
+    scene = studio; s = t - SC[3]; card.visible = true; studioMan.visible = true;
+    card.position.set(0, 3.2 + 0.06 * Math.sin(s * 2), -0.5); card.scale.setScalar(Math.max(0.001, back(s / 0.8)) * 0.7);
+    card.rotation.set(0.06 * Math.sin(s * 1.5), lerp(-Math.PI * 1.5, 0, ease(s / 1.3)) + 0.1 * Math.sin(s * 1.2), 0);
+    studioMan.rotation.set(0, 0, 0); studioMan.position.set(0, -0.95, 0.6); studioMan.scale.setScalar(1.6); poseStand(studioMan, s);
+    const J = studioMan.userData.J; J.arm[1].sh.rotation.set(0, 0, 2.5); J.arm[1].el.rotation.set(0, 0, 0.4 + 0.35 * Math.sin(s * 6));
+    studioMan.rotation.y = 0.2 * Math.sin(s * 0.8);
+    setCam([0, 0.6, 11], [0, 0.6, 0]);
+  }
+  renderer.render(scene, cam);
+  ctx.clearRect(0, 0, W, H); ctx.drawImage(renderer.domElement, 0, 0);
+  // ----- overlays -----
+  if (t < SC[0]) { s = t;
+    caption('ମାଲକାନଗିରି ବାସୀଙ୍କ ପାଇଁ!', ease((s - 0.2) / 0.5), 300, 66, '#ffd640');
+    if (s > 3.4 && s < 6.4) { const a = ease((s - 3.4) / 0.3) * (1 - ease((s - 6.1) / 0.3)); bubble('“ଆପରେ ଅର୍ଡର କେମିତି କରିବି?”', a, back((s - 3.4) / 0.4), 1560); }
+    if (s > 6.3) { goldPill('୩ ସହଜ ଷ୍ଟେପ୍', clamp((s - 6.3) / 0.3), back((s - 6.3) / 0.5), 1580, 70);
+      outlinePill('Grahak Seva ଆପରେ ଅର୍ଡର', clamp((s - 6.7) / 0.3), back((s - 6.7) / 0.5), 1735, 42); } }
+  else if (t < SC[1]) { s = t - SC[0]; const step = Math.min(2, Math.floor(s / STEP)), ls = s - step * STEP;
+    const LBL = ['ଆପ୍ ଡାଉନଲୋଡ୍ କରନ୍ତୁ', 'ଜିନିଷ ବାଛନ୍ତୁ', 'ଅର୍ଡର କରନ୍ତୁ'], SUB = ['ଗୁଗଲ୍ ପ୍ଲେ  •  ଆପ୍ ଷ୍ଟୋର', 'ପରିବା • ଫଳ • କିରାଣା • ଔଷଧ', 'କ୍ୟାଶ୍ ଅନ୍ ଡେଲିଭରି  •  ଡେଲିଭରି କୋଡ୍'];
+    const fo = step < 2 ? 1 - ease((ls - (STEP - 0.3)) / 0.25) : 1;
+    stepBadge(step, clamp(ls / 0.3) * fo, back(ls / 0.5), 270);
+    caption(LBL[step], ease((ls - 0.25) / 0.35) * fo, 420, 58, '#ffffff');
+    pill(SUB[step], clamp((ls - 0.6) / 0.3) * fo, back((ls - 0.6) / 0.5), 1700, 38, 'rgba(0,30,12,0.72)', '#f6e7b8');
+    dots(step, 1830); }
+  else if (t < SC[2]) { s = t - SC[1];
+    if (s < 6.0) caption('ମାଲକାନଗିରିରେ ଆପଣଙ୍କ ଅର୍ଡର ଆସୁଛି', ease((s - 0.2) / 0.4) * (1 - ease((s - 5.7) / 0.3)), 300, 52);
+    if (s > 4.2 && s < 6.3) { const a = ease((s - 4.2) / 0.3) * (1 - ease((s - 6.0) / 0.3)); uiCard(90, 1540, 900, 190, a, back((s - 4.2) / 0.4)); ctx.fillStyle = '#ffc61a'; ctx.beginPath(); ctx.arc(170, 95, 46, 0, 7); ctx.fill();
+      ctx.drawImage(jvC, 140, 65, 60, 60); txt('ଡେଲିଭରି ପାର୍ଟନର ପହଞ୍ଚିଗଲେ!', 240, 70, 40, '#0a3a1a'); txt('ଡେଲିଭରି କୋଡ୍ ପ୍ରସ୍ତୁତ ରଖନ୍ତୁ', 240, 132, 32, '#4a6a5a'); ctx.restore(); }
+    if (s > 6.1) { const fo = 1 - ease((s - 9.35) / 0.25);
+      const a1 = ease((s - 6.2) / 0.4) * fo; uiCard(190, 230, 700, 240, a1, back((s - 6.2) / 0.5));
+      txt('ଗ୍ରାହକଙ୍କ ଡେଲିଭରି କୋଡ୍', 350, 62, 38, '#4a6a5a', 'center'); txt('6  1  4  8', 350, 158, 96, '#007000', 'center'); ctx.restore();
+      const a2 = ease((s - 6.6) / 0.4) * fo; uiCard(110, 1440, 860, 340, a2, back((s - 6.6) / 0.5));
+      if (s < 8.6) { txt('ପାର୍ଟନର ଆପ୍: କୋଡ୍ ଦିଅନ୍ତୁ', 430, 60, 40, '#0a3a1a', 'center');
+        const dg = '6148'; for (let i = 0; i < 4; i++) { const x = 160 + i * 150; ctx.strokeStyle = '#0a9a2a'; ctx.lineWidth = 6; rr(x, 115, 120, 140, 20); ctx.stroke();
+          if (s > 6.95 + i * 0.5) txt(dg[i], x + 60, 187, 80, '#0a3a1a', 'center'); } }
+      else { const k = back((s - 8.6) / 0.5); tick(430, 130, 70 * k); txt('ଡେଲିଭରି ହୋଇଗଲା!', 430, 250, 58, '#007000', 'center'); txt('କୋଡ୍ ଠିକ୍  •  କ୍ୟାଶ୍ ଅନ୍ ଡେଲିଭରି', 430, 305, 32, '#4a6a5a', 'center'); }
+      ctx.restore(); } }
+  else if (t < SC[3]) { s = t - SC[2];
+    const ring = Math.sin(Math.max(0, s - 1.2) * 14) * Math.exp(-Math.max(0, s - 1.2) * 1.2) * (s > 1.2 ? 1 : 0);
+    subscribePill(clamp((s - 0.2) / 0.3), back((s - 0.2) / 0.5) * (1 + 0.03 * Math.sin(Math.max(0, s - 1) * 5)), 440, 600, ring);
+    txtShadow('Grahak Seva ଚ୍ୟାନେଲକୁ', ease((s - 0.8) / 0.4), 330, 52, '#ffffff');
+    txtShadow('ସବସ୍କ୍ରାଇବ କରନ୍ତୁ', ease((s - 0.9) / 0.4), 418, 62, '#ffd640');
+    outlinePill('ନୂଆ ଭିଡିଓ ପାଇଁ ବେଲ୍ ଦବାନ୍ତୁ', clamp((s - 1.4) / 0.3), back((s - 1.4) / 0.5), 1720, 42); }
+  else { s = t - SC[3]; const pulse = 1 + 0.03 * Math.sin(Math.max(0, s - 1.4) * 6);
+    goldPill('ଆଜି ହିଁ ଡାଉନଲୋଡ୍ କରନ୍ତୁ', clamp((s - 0.9) / 0.3), back((s - 0.9) / 0.5) * pulse, 1150, 58);
+    outlinePill('୩ ଷ୍ଟେପ୍: ଡାଉନଲୋଡ୍ • ବାଛନ୍ତୁ • ଅର୍ଡର', clamp((s - 1.3) / 0.3), back((s - 1.3) / 0.5), 1280, 36);
+    const ha = ease((s - 1.6) / 0.4);
+    if (ha > 0.01) { ctx.save(); ctx.globalAlpha = ha; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('ସ୍କାନ୍ କରି ଡାଉନଲୋଡ୍ କରନ୍ତୁ', W / 2, 1385, 46, '#f2d27a', 'center'); ctx.restore(); }
+    [[300, qrImg, 'ଗୁଗଲ୍ ପ୍ଲେ', 1.8], [780, qrIos, 'ଆପ୍ ଷ୍ଟୋର', 2.05]].forEach(([cx, im, bot, st]) => {
+      const qa = clamp((s - st) / 0.3), qs = back((s - st) / 0.5); if (qa <= 0.01) return;
+      ctx.save(); ctx.globalAlpha = qa; ctx.translate(cx, 1600); ctx.scale(qs, qs);
+      ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 28; const gg = ctx.createLinearGradient(-150, -150, 150, 150); gg.addColorStop(0, '#f6dc8c'); gg.addColorStop(0.5, '#c9962e'); gg.addColorStop(1, '#f2d27a');
+      ctx.fillStyle = gg; rr(-150, -150, 300, 300, 30); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = '#fff'; rr(-138, -138, 276, 276, 22); ctx.fill();
+      ctx.drawImage(im, -126, -126, 252, 252);
+      txt(bot, 0, 192, 36, '#ffffff', 'center'); ctx.restore(); });
+    const ca = ease((s - 2.5) / 0.4); if (ca > 0.01) { ctx.save(); ctx.globalAlpha = ca; ctx.shadowColor = 'rgba(0,0,0,0.6)'; ctx.shadowBlur = 12; txt('କଲ୍: 85000 67766', W / 2, 1855, 44, '#f2d27a', 'center'); ctx.restore(); }
+    ctx.save(); ctx.globalAlpha = ease(s / 0.6); ctx.strokeStyle = 'rgba(216,169,58,0.85)'; ctx.lineWidth = 4; rr(26, 26, W - 52, H - 52, 40); ctx.stroke(); ctx.restore(); }
+  if (t < SC[2]) watermark();
+  return out.toDataURL('image/jpeg', 0.92);
+};
+const ODN = ['୧', '୨', '୩'];
+function stepBadge(i, a, sc, y) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = F(54); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const lab = 'ଷ୍ଟେପ୍', w = ctx.measureText(lab).width + 230, h = 116;
+  const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#f6dc8c'); g.addColorStop(0.5, '#c9962e'); g.addColorStop(1, '#f2d27a');
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowColor = 'transparent';
+  ctx.fillStyle = '#062a14'; ctx.fillText(lab, -w / 2 + 50 + (w - 230) / 2, 4);
+  ctx.fillStyle = '#062a14'; ctx.beginPath(); ctx.arc(w / 2 - 64, 0, 44, 0, 7); ctx.fill(); ctx.fillStyle = '#f6dc8c'; ctx.font = F(58); ctx.fillText(ODN[i], w / 2 - 64, 4); ctx.restore(); }
+function dots(step, y) { ctx.save(); for (let i = 0; i < 3; i++) { const x = W / 2 + (i - 1) * 150;
+    if (i < 2) { ctx.strokeStyle = i < step ? '#d8a93a' : 'rgba(255,255,255,0.35)'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(x + 34, y); ctx.lineTo(x + 116, y); ctx.stroke(); }
+    ctx.fillStyle = i <= step ? '#d8a93a' : 'rgba(0,30,12,0.7)'; ctx.strokeStyle = '#d8a93a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(x, y, 30, 0, 7); ctx.fill(); ctx.stroke();
+    txt(ODN[i], x, y + 2, 34, i <= step ? '#062a14' : '#f6e7b8', 'center'); } ctx.restore(); }
+function bubble(s, a, sc, y) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = F(50); const w = ctx.measureText(s).width + 100, h = 130; ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; ctx.fillStyle = '#fff';
+  rr(-w / 2, -h / 2, w, h, 40); ctx.fill(); ctx.beginPath(); ctx.moveTo(w / 2 - 170, -h / 2 + 4); ctx.lineTo(w / 2 - 110, -h / 2 - 46); ctx.lineTo(w / 2 - 100, -h / 2 + 4); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#0a3a1a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(s, 0, 4); ctx.restore(); }
+function bell(x, y, r, rot, col) { ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.fillStyle = col;
+  ctx.beginPath(); ctx.moveTo(-r * 0.75, r * 0.55); ctx.quadraticCurveTo(-r * 0.62, r * 0.35, -r * 0.6, -r * 0.1); ctx.bezierCurveTo(-r * 0.6, -r * 0.75, r * 0.6, -r * 0.75, r * 0.6, -r * 0.1);
+  ctx.quadraticCurveTo(r * 0.62, r * 0.35, r * 0.75, r * 0.55); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -r * 0.72, r * 0.12, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(0, r * 0.68, r * 0.17, 0, Math.PI); ctx.fill(); ctx.restore(); }
+function subscribePill(a, sc, x, y, ring) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(x, y); ctx.scale(sc, sc);
+  ctx.font = '58px PB, PO'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const tw = ctx.measureText('ସବସ୍କ୍ରାଇବ').width, w = tw + 230, h = 124;
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 26; ctx.shadowOffsetY = 8; ctx.fillStyle = '#e01b24'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.fillText('ସବସ୍କ୍ରାଇବ', -w / 2 + 60 + tw / 2, 4);
+  ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(w / 2 - 78, 0, 44, 0, 7); ctx.fill(); bell(w / 2 - 78, 0, 40, ring * 0.45, '#e01b24'); ctx.restore(); }
+function goldPill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 130, h = size * 1.9;
+  const g = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2); g.addColorStop(0, '#f6dc8c'); g.addColorStop(0.5, '#c9962e'); g.addColorStop(1, '#f2d27a');
+  ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8; ctx.fillStyle = g; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.fillStyle = '#062a14'; ctx.fillText(s, 0, 4); ctx.restore(); }
+function outlinePill(s, a, sc, y, size) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 100, h = size * 1.9;
+  ctx.fillStyle = 'rgba(0,30,12,0.55)'; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.strokeStyle = '#d8a93a'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#f6e7b8'; ctx.fillText(s, 0, 3); ctx.restore(); }
+function bez(a, b, c, d, u) { const v = 1 - u; return v * v * v * a + 3 * v * v * u * b + 3 * v * u * u * c + u * u * u * d; }
+function pill(s, a, sc, y, size, bg, fg) { if (a <= 0.01 || sc <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.translate(W / 2, y); ctx.scale(sc, sc);
+  ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; const w = ctx.measureText(s).width + 110, h = size * 1.9;
+  ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 8; ctx.fillStyle = bg; rr(-w / 2, -h / 2, w, h, h / 2); ctx.fill(); ctx.shadowColor = 'transparent'; ctx.fillStyle = fg; ctx.fillText(s, 0, 4); ctx.restore(); }
+function txtShadow(s, a, y, size, color) { if (a <= 0.01) return; ctx.save(); ctx.globalAlpha = a; ctx.font = `${size}px PB, PO`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = 12; ctx.fillStyle = color; ctx.fillText(s, W / 2, y); ctx.restore(); }
+window.ready = true;
+</script></body></html>
