@@ -4,7 +4,7 @@ from playwright.async_api import async_playwright
 ROOT = os.path.dirname(os.path.abspath(__file__))
 FPS = 30
 PAGE = os.environ.get("PAGE", "index.html")
-SCENES = [(0, 7.6), (7.6, 16.4), (16.4, 23.0), (23.0, 30.0), (30.0, 34.2), (34.2, 40.0)] if PAGE == "mkg_winter.html" else [(0, 5.0), (5.0, 10.5), (10.5, 17.0), (17.0, 21.3), (21.3, 26.5)] if PAGE == "index.html" else [(0, 6.0), (6.0, 13.0), (13.0, 20.0), (20.0, 25.5), (25.5, 33.5), (33.5, 39.0)]
+SCENES = [(0, 5.5), (5.5, 12.5), (12.5, 18.0), (18.0, 26.5), (26.5, 31.0), (31.0, 35.5), (35.5, 40.0)] if PAGE == "son.html" else [(0, 7.6), (7.6, 16.4), (16.4, 23.0), (23.0, 30.0), (30.0, 34.2), (34.2, 40.0)] if PAGE == "mkg_winter.html" else [(0, 5.0), (5.0, 10.5), (10.5, 17.0), (17.0, 21.3), (21.3, 26.5)] if PAGE == "index.html" else [(0, 6.0), (6.0, 13.0), (13.0, 20.0), (20.0, 25.5), (25.5, 33.5), (33.5, 39.0)]
 
 def serve():
     h = functools.partial(http.server.SimpleHTTPRequestHandler, directory=ROOT)
